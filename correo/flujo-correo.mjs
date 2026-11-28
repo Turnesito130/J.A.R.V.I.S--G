@@ -45,7 +45,7 @@ export class EmailWorkflow {
   }
 
   async send() {
-    if (!this.draft || this.status !== "approved" || !this.approvedSnapshot) throw new Error("Envío bloqueado: falta leer y aprobar esta versión.");
+    if (!this.draft || !(this.status === "approved" || this.status === "error") || !this.approvedSnapshot) throw new Error("Envío bloqueado: falta leer y aprobar esta versión.");
     if (this.#snapshot() !== this.approvedSnapshot) { this.#invalidateApproval(); throw new Error("El correo cambió después de aprobarlo. Vuelve a leerlo."); }
     if (typeof this.sendMessage !== "function") throw new Error("Gmail todavía no está conectado. El correo no se ha enviado.");
     if (this.sending) throw new Error("Ya hay un envío en curso.");
