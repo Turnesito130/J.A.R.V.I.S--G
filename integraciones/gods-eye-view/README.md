@@ -72,3 +72,8 @@ J.A.R.V.I.S no debe añadir funciones para identificar personas privadas ni rast
 - La workflow se ejecuta en cambios de esta integración y también manualmente.
 
 **Estado de CI:** la automatización está añadida, pero todavía no hay un resultado de ejecución verificado. Un workflow escrito no equivale a pruebas pasadas. Cuando GitHub Actions termine, se registrará el resultado real y se corregirán los fallos antes de avanzar.
+
+
+## Inventario detallado del código upstream
+
+Se generó `INVENTARIO-UPSTREAM.md` desde el árbol Git del commit fijado y su `package.json`. Recoge 34 familias de capas, 16 directorios de proveedores, 35 módulos de proveedor y las 216 exportaciones públicas declaradas. Es una lista de auditoría, no una declaración de que esas funciones ya estén conectadas o probadas. Cada elemento debe cruzarse con controles, fuentes de datos, comandos de voz y tests.
