@@ -1,45 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EmailWorkflow } from "./flujo-correo.mjs";
+import { resolveContact } from "./contactos.mjs";
+const draft = { to: "profesora@centro.es", subject: "Clase de hoy", body: "Hemos trabajado el tema indicado.", recipientVerified: true };
+const make = extra => new EmailWorkflow({ speak: async () => {}, ...extra });
 
-const draft = { to: "profesora@centro.es", subject: "Clase de hoy", body: "Hemos trabajado el tema indicado." };
-
-test("bloquea el envío si el correo no se ha leído y aprobado", async () => {
-  let sends = 0;
-  const flow = new EmailWorkflow({ speak: async () => {}, sendMessage: async () => { sends++; } });
-  flow.prepare(draft);
-  await assert.rejects(flow.send(), /falta leer/);
-  assert.equal(sends, 0);
-});
-
-test("una edición después de leer invalida la aprobación", async () => {
-  let sends = 0;
-  const flow = new EmailWorkflow({ speak: async () => {}, sendMessage: async () => { sends++; } });
-  flow.prepare(draft);
-  await flow.readAloud();
-  flow.approve();
-  flow.update({ body: "Texto corregido." });
-  await assert.rejects(flow.send(), /falta leer/);
-  assert.equal(sends, 0);
-});
-
-test("envía únicamente la versión leída y aprobada", async () => {
-  let sent;
-  const flow = new EmailWorkflow({ speak: async () => {}, sendMessage: async value => { sent = value; return { id: "sent-1" }; } });
-  flow.prepare(draft);
-  await flow.readAloud();
-  flow.approve();
-  const result = await flow.send();
-  assert.equal(result.id, "sent-1");
-  assert.deepEqual(sent, draft);
-  assert.equal(flow.status, "sent");
-});
-
-test("sin adaptador Gmail, falla de forma cerrada", async () => {
-  const flow = new EmailWorkflow({ speak: async () => {} });
-  flow.prepare(draft);
-  await flow.readAloud();
-  flow.approve();
-  await assert.rejects(flow.send(), /Gmail todavía no está conectado/);
-  assert.notEqual(flow.status, "sent");
-});
+test("bloquea envío si no se ha leído y aprobado", async () => { let n=0; const f=make({sendMessage:async()=>n++}); f.prepare(draft); await assert.rejects(f.send(),/falta leer/); assert.equal(n,0); });
+test("cualquier edición invalida la aprobación", async () => { const f=make({sendMessage:async()=>({})}); f.prepare(draft); await f.readAloud(); f.approve(); f.update({body:"Cambio"}); await assert.rejects(f.send(),/falta leer/); });
+test("exige verificar dirección exacta", async () => { const f=make(); f.prepare({...draft,recipientVerified:false}); await f.readAloud(); assert.throws(()=>f.approve(),/dirección exacta/); });
+test("solo envía una vez la versión aprobada", async () => { let sent; const f=make({sendMessage:async(m,meta)=>{sent={m,meta};return{id:"ok"}}}); f.prepare(draft); await f.readAloud(); f.approve(); const r=await f.send(); assert.equal(r.id,"ok"); assert.deepEqual(sent.m,draft); assert.ok(sent.meta.idempotencyKey); assert.equal(f.status,"sent"); });
+test("falla de forma cerrada sin Gmail", async () => { const f=make(); f.prepare(draft); await f.readAloud(); f.approve(); await assert.rejects(f.send(),/Gmail todavía no está conectado/); });
+test("contactos: coincidencia única, ambigua o inexistente", () => { const c=[{name:"Profe Ana",email:"ana@centro.es"}]; assert.equal(resolveContact("Profe Ana",c).status,"resolved"); assert.equal(resolveContact("Ana",c).status,"not_found"); assert.equal(resolveContact("Profe Ana",[...c,...c]).status,"ambiguous"); });
+test("rechaza adjuntos demasiado grandes", () => { const f=make({maxAttachmentBytes:100}); assert.throws(()=>f.prepare({...draft,attachments:[{name:"grande.pdf",size:101}]}),/supera el límite/); });
+test("no permite editar durante un envío", async () => { let release; const wait=new Promise(r=>release=r); const f=make({sendMessage:async()=>{await wait;return{id:"x"}}}); f.prepare(draft); await f.readAloud(); f.approve(); const pending=f.send(); assert.throws(()=>f.update({body:"race"}),/envío está en curso/); release(); await pending; });
