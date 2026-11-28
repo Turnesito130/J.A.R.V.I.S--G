@@ -25,7 +25,8 @@ main{height:calc(100dvh - 58px);display:grid;grid-template-columns:minmax(125px,
 body.chat-mode #chat{display:flex}body.chat-mode .stage{transform:translateX(-15%) scale(.76)}body.chat-mode .side{opacity:.35}
 #chat h2,#settings h2{font-size:12px;letter-spacing:.16em;color:#9df7ff;font-weight:500;margin:0 0 7px}.small{font-size:10px;color:#80aebb}
 #messages{flex:1;overflow:auto;min-height:90px;padding:4px 2px}.message{padding:10px;margin:8px 0;border-left:2px solid #36d8f4;background:#0b2939;color:#d9faff;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;border-radius:0 6px 6px 0}.message.user{border-left-color:#8bcbff}.message.system{border-left-color:#ffd27b;color:#ffe9bb}
-.composer{display:flex;gap:7px;margin-top:10px}.composer input{min-width:0;flex:1;background:#06101a;border:1px solid #33788b;border-radius:6px;padding:10px;color:var(--ink)}\n#images{display:none;margin-top:12px;padding:12px;border:1px dashed #45cfe766;border-radius:8px;color:#8ebac6;font-size:11px;text-align:center;max-width:480px}#images.visible{display:block}
+.composer{display:flex;gap:7px;margin-top:10px}.composer input{min-width:0;flex:1;background:#06101a;border:1px solid #33788b;border-radius:6px;padding:10px;color:var(--ink)}
+#images{display:none;margin-top:12px;padding:12px;border:1px dashed #45cfe766;border-radius:8px;color:#8ebac6;font-size:11px;text-align:center;max-width:480px}#images.visible{display:block}
 #settings{display:none;position:fixed;left:14px;top:72px;width:min(320px,calc(100vw - 28px));padding:16px;background:#061521f5;border:1px solid var(--line);border-radius:10px;z-index:5;box-shadow:0 0 30px #0bd4ff20}#settings.open{display:block}.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff12;font-size:12px}.setting:last-child{border:0}.setting input{accent-color:#42dff5}
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0c2b3c;border:1px solid var(--line);padding:9px 14px;border-radius:7px;font-size:12px;transition:.2s;z-index:10}#toast.show{opacity:1;transform:translate(-50%,0)}
 footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-monospace,monospace;color:#477b8a;letter-spacing:.1em;pointer-events:none}
@@ -39,7 +40,8 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <section class="stage" id="stage">
 <div class="core-wrap" id="coreWrap" aria-label="Núcleo holográfico"><div class="tickring"></div><div class="ring"></div><div class="core"><div class="logo"><b>J.A.R.V.I.S</b><small>PERSONAL AI SYSTEM</small></div></div><i class="orbit"></i></div>
 <div class="state" id="state" aria-live="polite">STANDBY</div><div class="hint" id="hint">Consola local preparada. Activa el micrófono o abre el chat.</div>
-<div class="controls"><button id="micBtn" type="button">ACTIVAR MICRÓFONO</button><button id="chatBtn" type="button" aria-pressed="false">PONER CHAT</button><button id="voiceBtn" type="button">VOLVER A VOZ</button><button id="imageBtn" type="button" aria-pressed="false">IMÁGENES: NO</button><button id="settingsBtn" type="button" aria-expanded="false">AJUSTES</button></div>\n<div id="images" aria-live="polite">Área de imágenes. La búsqueda de imágenes todavía no está conectada.</div>
+<div class="controls"><button id="micBtn" type="button">ACTIVAR MICRÓFONO</button><button id="chatBtn" type="button" aria-pressed="false">PONER CHAT</button><button id="voiceBtn" type="button">VOLVER A VOZ</button><button id="imageBtn" type="button" aria-pressed="false">IMÁGENES: NO</button><button id="settingsBtn" type="button" aria-expanded="false">AJUSTES</button></div>
+<div id="images" aria-live="polite">Área de imágenes. La búsqueda de imágenes todavía no está conectada.</div>
 </section>
 <aside class="side right">AUDIO ENGINE<br><strong>BROWSER SPEECH</strong><br>VOICE: SYSTEM SPANISH<br>AI ENGINE: NOT CONNECTED<br>NO API KEYS STORED</aside>
 </main>
@@ -52,7 +54,8 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <h2>AJUSTES DEL SISTEMA</h2>
 <label class="setting">Leer respuestas en voz alta <input id="speechToggle" type="checkbox" checked></label>
 <label class="setting">Mostrar sugerencias de comandos <input id="tipsToggle" type="checkbox" checked></label>
-<label class="setting">Guardar historial en este dispositivo <input id="memoryToggle" type="checkbox" checked></label>\n<label class="setting">Mostrar área de imágenes <input id="imagesToggle" type="checkbox"></label>
+<label class="setting">Guardar historial en este dispositivo <input id="memoryToggle" type="checkbox" checked></label>
+<label class="setting">Mostrar área de imágenes <input id="imagesToggle" type="checkbox"></label>
 <div class="setting"><span>Voz disponible</span><select id="voiceSelect" aria-label="Voz"><option value="auto">Automática (español)</option></select></div>
 <div class="small">La voz masculina depende de las voces instaladas en ChromeOS; no se puede garantizar por código.</div>
 </section>
@@ -75,7 +78,8 @@ function addMessage(role,text,persist=true){const item={role,text:String(text),t
 function renderOne(item){const d=document.createElement('div');d.className='message '+(item.role==='TÚ'?'user':item.role==='SISTEMA'?'system':'');d.textContent=item.role+': '+item.text;$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight}
 function renderMessages(){$('messages').replaceChildren();prefs.messages.forEach(renderOne)}
 function setChat(on){document.body.classList.toggle('chat-mode',on);$('chatBtn').setAttribute('aria-pressed',String(on));if(on)setTimeout(()=>$('messageInput').focus(),100)}
-function setSettings(on){$('settings').classList.toggle('open',on);$('settingsBtn').setAttribute('aria-expanded',String(on))}\nfunction setImages(on){prefs.images=!!on;$('images').classList.toggle('visible',prefs.images);$('imageBtn').textContent='IMÁGENES: '+(prefs.images?'SÍ':'NO');$('imageBtn').setAttribute('aria-pressed',String(prefs.images));$('imagesToggle').checked=prefs.images}
+function setSettings(on){$('settings').classList.toggle('open',on);$('settingsBtn').setAttribute('aria-expanded',String(on))}
+function setImages(on){prefs.images=!!on;$('images').classList.toggle('visible',prefs.images);$('imageBtn').textContent='IMÁGENES: '+(prefs.images?'SÍ':'NO');$('imageBtn').setAttribute('aria-pressed',String(prefs.images));$('imagesToggle').checked=prefs.images}
 function voices(){if(!('speechSynthesis'in window))return;const list=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));const select=$('voiceSelect');const chosen=select.value;select.replaceChildren(new Option('Automática (español)','auto'));list.forEach(v=>select.add(new Option(v.name+' · '+v.lang,v.voiceURI)));select.value=[...select.options].some(o=>o.value===chosen)?chosen:'auto'}
 function speak(text){if(!prefs.speech||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='es-ES';u.rate=1;const list=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));const selected=prefs.voice==='auto'?list.find(v=>/male|mascul|jorge|pablo|diego|alvaro|enrique/i.test(v.name))||list[0]:list.find(v=>v.voiceURI===prefs.voice);if(selected)u.voice=selected;u.onstart=()=>{setState('RESPONDIENDO');pulseSpeech()};u.onend=()=>{cancelAnimationFrame(speechFrame);$('coreWrap').style.width='min(64vw,490px)';setState(active?'ESCUCHANDO':'STANDBY',active)};speechSynthesis.speak(u)}
 function pulseSpeech(){let n=0;function frame(){if(!speechSynthesis.speaking)return;n++;$('coreWrap').style.width='min('+(64+Math.sin(n/2)*3)+'vw,'+(490+Math.sin(n/2)*20)+'px)';speechFrame=requestAnimationFrame(frame)}frame()}
