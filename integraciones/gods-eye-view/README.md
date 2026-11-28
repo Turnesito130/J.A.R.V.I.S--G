@@ -63,3 +63,12 @@ J.A.R.V.I.S no debe añadir funciones para identificar personas privadas ni rast
 - [ ] Completar matriz de paridad con el upstream y documentar excepciones justificadas.
 
 **No se declarará terminado hasta que todas las funciones del commit upstream estén inventariadas, las que se puedan integrar estén verificadas y cualquier excepción esté explicada.**
+
+
+## Verificación reproducible añadida
+
+- `verify-upstream.mjs` comprueba que el submódulo está inicializado, que existen los directorios/archivos esenciales y que el checkout coincide exactamente con el SHA fijado.
+- `.github/workflows/gods-eye-view.yml` inicializa submódulos recursivamente, prepara Node 24.14, instala dependencias con `npm ci`, ejecuta `npm test` y `npm run build` del proyecto original.
+- La workflow se ejecuta en cambios de esta integración y también manualmente.
+
+**Estado de CI:** la automatización está añadida, pero todavía no hay un resultado de ejecución verificado. Un workflow escrito no equivale a pruebas pasadas. Cuando GitHub Actions termine, se registrará el resultado real y se corregirán los fallos antes de avanzar.
