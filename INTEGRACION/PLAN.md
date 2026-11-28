@@ -63,3 +63,18 @@ Se amplió `interfaz/index.html` con modo chat/voz, comandos de interfaz, ajuste
 Se añadieron `interfaz/COMPATIBILIDAD.md`, `interfaz/tests/smoke.test.mjs` y `interfaz/package.json`. La sintaxis del JavaScript embebido y las comprobaciones estructurales se validaron en esta sesión. Las pruebas Node están preparadas, pero no se afirma que se hayan ejecutado con Node ni que se haya probado en el Acer físico.
 
 **Límites no resueltos:** cerebro conversacional, buscador e investigación, imágenes reales, memoria sincronizada, Gmail/Calendar, Code Engine remoto y control de dispositivos siguen sin conectar. El ZIP no evita bloqueos de red ni restricciones de ChromeOS.
+
+
+## Integración GOD'S EYE VIEW — primera fase de interfaz
+
+Repositorio de origen: https://github.com/bilawalsidhu/gods-eye-view
+
+Se añadió el botón **GOD'S EYE** a `interfaz/index.html`, junto con un panel integrado que carga una instancia configurable del proyecto. También se añadieron comandos de interfaz para «ponme la Tierra» / «abre el globo» y «cierra el globo». La URL predeterminada es `http://localhost:5173/`; se puede configurar mediante `window.JARVIS_CONFIG.godsEyeUrl`.
+
+La guía de esta integración está en `integraciones/gods-eye-view/README.md`.
+
+**Validación realizada:** se comprobó que el botón, el panel, el iframe, los comandos y los enlaces externos existen en el HTML; el JavaScript embebido pasó una comprobación de sintaxis con `new Function`.
+
+**Pendiente y no simulado:** no se ha copiado aún el árbol completo de código upstream, no hay una instancia desplegada ni una URL HTTPS remota configurada, y no se ha probado el globo real dentro del iframe. La web oficial informa de que su versión alojada está en preparación. Para que funcione en el Acer sin ejecutar Node localmente, falta desplegar el motor oficial en un servidor remoto y configurar esa URL. Tampoco se ha conectado todavía el puente MCP para que J.A.R.V.I.S consulte o controle capas y anotaciones del globo.
+
+Esta fase es una integración real del punto de entrada de interfaz, no la integración completa del motor geoespacial.
