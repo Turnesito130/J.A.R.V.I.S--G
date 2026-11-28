@@ -75,7 +75,7 @@ export class EmailWorkflow {
       if (file.size > this.maxAttachmentBytes) throw new Error(`El archivo ${file.name} supera el límite de ${Math.round(this.maxAttachmentBytes / 1024 / 1024)} MB.`);
     }
   }
-  #snapshot() { return JSON.stringify(this.draft, (_k, v) => v instanceof File ? { name: v.name, size: v.size, type: v.type, lastModified: v.lastModified } : v); }
+  #snapshot() { return JSON.stringify(this.draft, (_k, v) => typeof File !== "undefined" && v instanceof File ? { name: v.name, size: v.size, type: v.type, lastModified: v.lastModified } : v); }
   #invalidateApproval() { this.approvedSnapshot = null; }
   #assertNotSending() { if (this.sending) throw new Error("No se puede modificar ni cancelar mientras el envío está en curso."); }
   #activity(type, details = {}) { this.onActivity({ type, at: new Date().toISOString(), details }); }
