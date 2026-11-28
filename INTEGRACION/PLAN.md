@@ -55,3 +55,11 @@ Esta rama es una zona segura de integración. La creación de la rama no modific
 ## Avance añadido: módulo de correo seguro
 
 Se ha creado `correo/flujo-correo.mjs` con una máquina de estados que exige preparar, leer en voz alta, aprobar expresamente y solo entonces invocar un adaptador de envío. Cualquier edición invalida la aprobación. Sin adaptador Gmail, el envío falla de forma cerrada. También se añadió una demo `correo/index.html`, documentación y pruebas automatizadas `correo/flujo-correo.test.mjs`. La conexión OAuth/Gmail API y la ejecución de las pruebas siguen pendientes; no se afirma que el envío real esté implementado.
+
+## Mejora de la consola local para Chromebook
+
+Se amplió `interfaz/index.html` con modo chat/voz, comandos de interfaz, ajustes, selector de voces españolas instaladas, voz de salida, micrófono y medidor de nivel opcionales, área de imágenes activable, historial local limitado a 100 mensajes y controles de privacidad. Los mensajes se insertan como texto, no como HTML. No se incluyen claves ni endpoints de IA inventados.
+
+Se añadieron `interfaz/COMPATIBILIDAD.md`, `interfaz/tests/smoke.test.mjs` y `interfaz/package.json`. La sintaxis del JavaScript embebido y las comprobaciones estructurales se validaron en esta sesión. Las pruebas Node están preparadas, pero no se afirma que se hayan ejecutado con Node ni que se haya probado en el Acer físico.
+
+**Límites no resueltos:** cerebro conversacional, buscador e investigación, imágenes reales, memoria sincronizada, Gmail/Calendar, Code Engine remoto y control de dispositivos siguen sin conectar. El ZIP no evita bloqueos de red ni restricciones de ChromeOS.
