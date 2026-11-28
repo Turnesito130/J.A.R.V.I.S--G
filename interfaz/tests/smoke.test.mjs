@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('la consola contiene controles esenciales y etiquetas accesibles', () => {
-  for (const id of ['coreWrap','micBtn','chatBtn','voiceBtn','settingsBtn','chat','messages','composer','messageInput','speechToggle','memoryToggle','voiceSelect']) {
+  for (const id of ['coreWrap','micBtn','chatBtn','voiceBtn','settingsBtn','gevBtn','gevPanel','gevFrame','gevClose','chat','messages','composer','messageInput','speechToggle','memoryToggle','voiceSelect']) {
     assert.match(html, new RegExp('id="' + id + '"'), 'Falta el control ' + id);
   }
   assert.match(html, /aria-live="polite"/);
@@ -33,4 +33,14 @@ test('el historial local está acotado y el contenido del usuario se inserta com
 test('la interfaz declara honestamente las funciones aún no conectadas', () => {
   assert.match(html, /todavía no tengo conectado un modelo de inteligencia artificial/i);
   assert.match(html, /IA NO CONECTADA/);
+});
+
+test('GOD\'S EYE tiene entrada integrada y comandos de apertura/cierre', () => {
+  assert.match(html, /id="gevBtn"/);
+  assert.match(html, /id="gevPanel"/);
+  assert.match(html, /function openGlobe\(/);
+  assert.match(html, /function closeGlobe\(/);
+  assert.match(html, /return'globe'/);
+  assert.match(html, /return'close-globe'/);
+  assert.match(html, /godsEyeUrl/);
 });
