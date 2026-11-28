@@ -1,0 +1,8 @@
+{
+  "name": "jarvis-g-local-interface",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/smoke.test.mjs"
+  }
+}
