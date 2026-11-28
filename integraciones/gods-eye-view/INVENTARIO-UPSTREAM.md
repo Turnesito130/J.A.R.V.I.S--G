@@ -1,0 +1,344 @@
+# GOD'S EYE VIEW — inventario técnico del upstream
+
+Commit upstream fijado: `3e3e499d7b5a6e40fcae3c4656f2f60838184b59`
+
+Generado a partir del árbol Git upstream (5552 entradas; 5358 archivos) y `package.json`. Es un inventario de superficie de código, no una afirmación de que todas las funciones estén probadas.
+
+## Familias de capas
+- [ ] `airQuality`
+- [ ] `aircraft`
+- [ ] `alpr`
+- [ ] `awareness`
+- [ ] `bikeshare`
+- [ ] `cctv`
+- [ ] `cyclones`
+- [ ] `directions`
+- [ ] `droneAirspace`
+- [ ] `earthquakes`
+- [ ] `firms`
+- [ ] `flights`
+- [ ] `ghostMaps`
+- [ ] `gnss`
+- [ ] `installations`
+- [ ] `launches`
+- [ ] `localAdsb`
+- [ ] `military`
+- [ ] `news`
+- [ ] `osmPlaces`
+- [ ] `perimeters`
+- [ ] `radio`
+- [ ] `rail`
+- [ ] `recentImagery`
+- [ ] `satellites`
+- [ ] `shipwrecks`
+- [ ] `streetLevel`
+- [ ] `submarineCables`
+- [ ] `traffic`
+- [ ] `transit`
+- [ ] `vessels`
+- [ ] `weather`
+- [ ] `wildlifeSightings`
+- [ ] `wind`
+
+## Familias de proveedores en servidor
+- [ ] Directorio `aircraft/`
+- [ ] Directorio `cctv/`
+- [ ] Directorio `common/`
+- [ ] Directorio `gemini/`
+- [ ] Directorio `inaturalist/`
+- [ ] Directorio `mapillary/`
+- [ ] Directorio `military-installations/`
+- [ ] Directorio `news/`
+- [ ] Directorio `openai/`
+- [ ] Directorio `overpass/`
+- [ ] Directorio `places/`
+- [ ] Directorio `radio/`
+- [ ] Directorio `regional/`
+- [ ] Directorio `space/`
+- [ ] Directorio `vessels/`
+- [ ] Directorio `wind/`
+- [ ] Módulo `acartia.js`
+- [ ] Módulo `airQualityField.js`
+- [ ] Módulo `cctv.js`
+- [ ] Módulo `cyclones.js`
+- [ ] Módulo `droneAirspace.js`
+- [ ] Módulo `firePerimeters.js`
+- [ ] Módulo `firms.js`
+- [ ] Módulo `gbfs.js`
+- [ ] Módulo `gemini.js`
+- [ ] Módulo `ghostMaps.js`
+- [ ] Módulo `gnssIntegrity.js`
+- [ ] Módulo `jtwc.js`
+- [ ] Módulo `library.js`
+- [ ] Módulo `live.js`
+- [ ] Módulo `local-receivers.js`
+- [ ] Módulo `local.js`
+- [ ] Módulo `mapillary.js`
+- [ ] Módulo `military-installations.js`
+- [ ] Módulo `news.js`
+- [ ] Módulo `openAq.js`
+- [ ] Módulo `openAqBudget.js`
+- [ ] Módulo `openai.js`
+- [ ] Módulo `overpass.js`
+- [ ] Módulo `places.js`
+- [ ] Módulo `radio.js`
+- [ ] Módulo `rail.js`
+- [ ] Módulo `regional.js`
+- [ ] Módulo `shipwrecks.js`
+- [ ] Módulo `space.js`
+- [ ] Módulo `terrain.js`
+- [ ] Módulo `traffic.js`
+- [ ] Módulo `transit.js`
+- [ ] Módulo `transitHistory.js`
+- [ ] Módulo `weather.js`
+- [ ] Módulo `wind.js`
+
+## Dominios principales
+- [ ] `src/agent`
+- [ ] `src/annotations`
+- [ ] `src/director`
+- [ ] `src/fleet`
+- [ ] `src/geo`
+- [ ] `src/input`
+- [ ] `src/voice`
+- [ ] `src/search`
+- [ ] `src/render`
+- [ ] `src/ui`
+- [ ] `src/scenes`
+- [ ] `server/mcp`
+- [ ] `server/standalone`
+
+## API pública: 216 exports declarados
+- [ ] `./infrastructure` → `./src/data/infrastructure.js`
+- [ ] `./infrastructure/geojson` → `./src/data/localGeojsonCore.js`
+- [ ] `./infrastructure/lod` → `./src/data/localGeojsonLod.js`
+- [ ] `./application` → `./src/app/application.js`
+- [ ] `./application/viewer` → `./src/render/cesium/applicationViewer.js`
+- [ ] `./time` → `./src/time/worldClock.js`
+- [ ] `./i18n` → `./src/i18n/page.js`
+- [ ] `./build/vite` → `{"node":"./build/vite.js"}`
+- [ ] `./server/providers/live` → `{"node":"./server/providers/live.js"}`
+- [ ] `./sources/adsb-lol` → `./src/data/adsbLolFallback.js`
+- [ ] `./sources/planespotters` → `./src/data/planespottersPhoto.js`
+- [ ] `./server/providers/places` → `{"node":"./server/providers/places.js"}`
+- [ ] `./sources/places` → `./src/data/placeProviderPayloads.js`
+- [ ] `./server/providers/space` → `{"node":"./server/providers/space.js"}`
+- [ ] `./sources/space` → `./src/data/spaceProviderRequests.js`
+- [ ] `./server/providers/terrain` → `{"node":"./server/providers/terrain.js"}`
+- [ ] `./sources/terrain` → `./src/data/terrainHeightsProxy.js`
+- [ ] `./server/providers/traffic` → `{"node":"./server/providers/traffic.js"}`
+- [ ] `./sources/traffic` → `./src/data/tomtomTiles.js`
+- [ ] `./server/providers/firms` → `{"node":"./server/providers/firms.js"}`
+- [ ] `./server/providers/gbfs` → `{"node":"./server/providers/gbfs.js"}`
+- [ ] `./sources/gbfs` → `./src/data/gbfsSource.js`
+- [ ] `./server/providers/cctv` → `{"node":"./server/providers/cctv.js"}`
+- [ ] `./server/providers/radio` → `{"node":"./server/providers/radio.js"}`
+- [ ] `./server/providers/overpass` → `{"node":"./server/providers/overpass.js"}`
+- [ ] `./server/providers/military-installations` → `{"node":"./server/providers/military-installations.js"}`
+- [ ] `./server/providers/regional` → `{"node":"./server/providers/regional.js"}`
+- [ ] `./server/providers/news` → `{"node":"./server/providers/news.js"}`
+- [ ] `./server/providers/openai` → `{"node":"./server/providers/openai.js"}`
+- [ ] `./server/standalone/key-setup` → `{"node":"./server/standalone/key-setup.js"}`
+- [ ] `./search` → `./src/search/index.js`
+- [ ] `./ui/panels` → `./src/ui/panelDisclosure.js`
+- [ ] `./ui/surfaces` → `./src/ui/surfaceKeyboard.js`
+- [ ] `./ui/layout` → `./src/ui/panelRails.js`
+- [ ] `./ui/input` → `./src/ui/visualInput.js`
+- [ ] `./ui/display` → `./src/ui/displayControls.js`
+- [ ] `./ui/display/groups` → `./src/ui/displayGroups.js`
+- [ ] `./ui/effects` → `./src/ui/effects.js`
+- [ ] `./ui/effects/bloom` → `./src/bloom.js`
+- [ ] `./ui/maps` → `./src/ui/mapSource.js`
+- [ ] `./ui/layers` → `./src/ui/layers.js`
+- [ ] `./ui/layers/feedback` → `./src/loadingFeedback.js`
+- [ ] `./ui/location` → `./src/ui/location.js`
+- [ ] `./ui/radio` → `./src/ui/radio.js`
+- [ ] `./ui/cctv` → `./src/ui/cctv.js`
+- [ ] `./ui/context` → `./src/ui/context.js`
+- [ ] `./ui/context/card` → `./src/ui/contextCard.js`
+- [ ] `./ui/context/policy` → `./src/contextModePolicy.js`
+- [ ] `./ui/cockpit` → `./src/ui/cockpit.js`
+- [ ] `./ui/cockpit/math` → `./src/cockpitMath.js`
+- [ ] `./ui/cockpit/layout` → `./src/cockpitUtilityLayout.js`
+- [ ] `./ui/cockpit/vision` → `./src/cockpitVisionPolicy.js`
+- [ ] `./ui/scenes` → `./src/ui/scenes.js`
+- [ ] `./ui/shell` → `./src/ui/applicationShell.js`
+- [ ] `./ui/styles` → `./src/ui/styles.js`
+- [ ] `./director` → `./src/director/playback.js`
+- [ ] `./scenes` → `./src/scenes/director.js`
+- [ ] `./sources/live` → `./src/sources/live/index.js`
+- [ ] `./layers/flights` → `./src/layers/flights/index.js`
+- [ ] `./layers/military` → `./src/layers/military/index.js`
+- [ ] `./aircraft` → `./src/layers/aircraft/index.js`
+- [ ] `./layers/vessels` → `./src/layers/vessels/index.js`
+- [ ] `./layers/earthquakes` → `./src/layers/earthquakes/index.js`
+- [ ] `./layers/recent-imagery` → `./src/layers/recentImagery/index.js`
+- [ ] `./layers/recent-imagery/source` → `./src/layers/recentImagery/source.js`
+- [ ] `./layers/perimeters` → `./src/layers/perimeters/index.js`
+- [ ] `./layers/gnss` → `./src/layers/gnss/index.js`
+- [ ] `./layers/ghostmaps` → `./src/layers/ghostMaps/index.js`
+- [ ] `./layers/drone-airspace` → `./src/layers/droneAirspace/index.js`
+- [ ] `./sources/firms-csv` → `./src/data/firmsCsv.js`
+- [ ] `./layers/firms` → `./src/layers/firms/index.js`
+- [ ] `./layers/satellites` → `./src/layers/satellites/index.js`
+- [ ] `./layers/launches` → `./src/layers/launches/index.js`
+- [ ] `./layers/installations` → `./src/layers/installations/index.js`
+- [ ] `./layers/awareness` → `./src/layers/awareness/index.js`
+- [ ] `./layers/traffic` → `./src/layers/traffic/index.js`
+- [ ] `./layers/bikeshare` → `./src/layers/bikeshare/index.js`
+- [ ] `./layers/directions` → `./src/layers/directions/index.js`
+- [ ] `./layers/directions/source` → `./src/layers/directions/source.js`
+- [ ] `./layers/cctv` → `./src/layers/cctv/index.js`
+- [ ] `./layers/air-quality` → `./src/layers/airQuality/index.js`
+- [ ] `./layers/alpr` → `./src/layers/alpr/index.js`
+- [ ] `./layers/radio` → `./src/layers/radio/index.js`
+- [ ] `./layers/submarine-cables` → `./src/layers/submarineCables/index.js`
+- [ ] `./sources/bundled-cables` → `./src/layers/submarineCables/bundledSource.js`
+- [ ] `./geography/natural-earth` → `./src/data/naturalEarthRegions.js`
+- [ ] `./geography/neighborhoods` → `./src/data/neighborhoodPolygons.js`
+- [ ] `./maps/controller` → `./src/maps/controller.js`
+- [ ] `./maps/catalog` → `./src/maps/catalog.js`
+- [ ] `./maps/imagery` → `./src/render/cesium/mapImagery.js`
+- [ ] `./maps/terrain` → `./src/render/cesium/mapTerrain.js`
+- [ ] `./maps/3d` → `./src/render/cesium/google3d.js`
+- [ ] `./maps/defaults` → `./src/maps/defaultSources.js`
+- [ ] `./voice/controller` → `./src/voice/realtimeController.js`
+- [ ] `./voice/control` → `./src/voice/control.js`
+- [ ] `./voice/realtime-backend` → `./src/voice/realtimeBackend.js`
+- [ ] `./voice/commands` → `./src/voice/commands.js`
+- [ ] `./voice/cost` → `./src/voice/voiceCost.js`
+- [ ] `./application/scene` → `./src/app/scene.js`
+- [ ] `./application/controls` → `./src/app/controls.js`
+- [ ] `./application/data` → `./src/app/data.js`
+- [ ] `./application/tools` → `./src/app/tools.js`
+- [ ] `./application/chrome` → `./src/app/startupChrome.js`
+- [ ] `./application/opening` → `./src/app/openingIntro.js`
+- [ ] `./application/home-country` → `./src/homeCountry.js`
+- [ ] `./application/sources` → `./src/app/sources.js`
+- [ ] `./application/services` → `./src/services/application.js`
+- [ ] `./application/requests` → `./src/services/requests.js`
+- [ ] `./application/errors` → `./src/app/errors.js`
+- [ ] `./ui/composition` → `./src/ui/composition.js`
+- [ ] `./ui/hud` → `./src/hud.js`
+- [ ] `./standalone/settings` → `./src/keySetup.js`
+- [ ] `./voice/actions` → `./src/voice/gevActions.js`
+- [ ] `./annotations` → `./src/annotations/index.js`
+- [ ] `./context` → `./src/data/contextStore.js`
+- [ ] `./build/register-vue` → `{"node":"./build/registerVue.js"}`
+- [ ] `./application/catalog` → `./src/app/catalog.js`
+- [ ] `./standalone/catalog` → `./src/standalone/catalog.js`
+- [ ] `./application/layers` → `./src/app/constructCatalog.js`
+- [ ] `./application/operations` → `./src/app/operations.js`
+- [ ] `./data/entity-records` → `./src/data/entityRecords.js`
+- [ ] `./input` → `./src/input/dispatcher.js`
+- [ ] `./queries/heights` → `./src/queries/heights.js`
+- [ ] `./data/lifecycle` → `./src/data/lifecycle.js`
+- [ ] `./ui/navigation` → `./src/ui/navigationController.js`
+- [ ] `./ui/share-restoration` → `./src/ui/shareRestoration.js`
+- [ ] `./share/view-codec` → `./src/share/viewCodec.js`
+- [ ] `./share/link-path` → `./src/share/shareLinkPath.js`
+- [ ] `./ui/visual-settings` → `./src/ui/visualSettings.js`
+- [ ] `./ui/panel-chrome` → `./src/ui/panelChrome.js`
+- [ ] `./layers/flights/records` → `./src/layers/flights/records.js`
+- [ ] `./layers/flights/ingestion` → `./src/layers/flights/ingestion.js`
+- [ ] `./layers/military/records` → `./src/layers/military/records.js`
+- [ ] `./layers/military/ingestion` → `./src/layers/military/ingestion.js`
+- [ ] `./layers/vessels/records` → `./src/layers/vessels/records.js`
+- [ ] `./layers/vessels/ingestion` → `./src/layers/vessels/ingestion.js`
+- [ ] `./sources/radio-browser` → `./src/sources/radioBrowser.js`
+- [ ] `./sources/cctv-types` → `./src/sources/cctvTypes.js`
+- [ ] `./sources/regional` → `./src/data/regionalModel.js`
+- [ ] `./voice/action-schemas` → `./src/voice/actionSchemas.js`
+- [ ] `./voice/session` → `./src/voice/session.js`
+- [ ] `./voice/session-controls` → `./src/voice/sessionCommands.js`
+- [ ] `./voice/realtime-session` → `./src/voice/realtimeSession.js`
+- [ ] `./layers/alpr/source` → `./src/layers/alpr/source.js`
+- [ ] `./layers/bikeshare/source` → `./src/layers/bikeshare/source.js`
+- [ ] `./layers/cctv/source` → `./src/layers/cctv/source.js`
+- [ ] `./layers/air-quality/source` → `./src/layers/airQuality/source.js`
+- [ ] `./layers/earthquakes/source` → `./src/layers/earthquakes/source.js`
+- [ ] `./layers/perimeters/source` → `./src/layers/perimeters/source.js`
+- [ ] `./layers/perimeters/records` → `./src/layers/perimeters/records.js`
+- [ ] `./layers/gnss/source` → `./src/layers/gnss/source.js`
+- [ ] `./layers/ghostmaps/source` → `./src/layers/ghostMaps/source.js`
+- [ ] `./layers/drone-airspace/source` → `./src/layers/droneAirspace/source.js`
+- [ ] `./layers/news/source` → `./src/layers/news/source.js`
+- [ ] `./layers/firms/source` → `./src/layers/firms/source.js`
+- [ ] `./layers/installations/source` → `./src/layers/installations/source.js`
+- [ ] `./layers/launches/source` → `./src/layers/launches/source.js`
+- [ ] `./layers/radio/source` → `./src/layers/radio/source.js`
+- [ ] `./layers/satellites/source` → `./src/layers/satellites/source.js`
+- [ ] `./layers/traffic/source` → `./src/layers/traffic/source.js`
+- [ ] `./sources/reference` → `./src/sources/reference.js`
+- [ ] `./layers/submarine-cables/source` → `./src/layers/submarineCables/bundledSource.js`
+- [ ] `./sources/http-body` → `./src/sources/httpBody.js`
+- [ ] `./sources/library` → `./src/library/proxy.js`
+- [ ] `./sources/overpass` → `./src/sources/overpass.js`
+- [ ] `./search/nominatim` → `./src/search/nominatim.js`
+- [ ] `./sources/nominatim` → `./src/sources/nominatim.js`
+- [ ] `./server/providers/transit` → `{"node":"./server/providers/transit.js"}`
+- [ ] `./sources/transit` → `./src/data/transitProxy.js`
+- [ ] `./layers/transit` → `./src/layers/transit/index.js`
+- [ ] `./layers/transit/standalone` → `./src/data/transit.js`
+- [ ] `./layers/transit/source` → `./src/layers/transit/source.js`
+- [ ] `./sources/transit-service` → `./src/sources/transitService.js`
+- [ ] `./server/providers/rail` → `{"node":"./server/providers/rail.js"}`
+- [ ] `./sources/rail-service` → `./src/sources/railService.js`
+- [ ] `./layers/rail/source` → `./src/layers/rail/source.js`
+- [ ] `./layers/rail/paths` → `./src/data/railPaths.js`
+- [ ] `./sources/map-features` → `./src/sources/overpassFeatures.js`
+- [ ] `./server/providers/mapillary` → `{"node":"./server/providers/mapillary.js"}`
+- [ ] `./layers/street-level` → `./src/layers/streetLevel/index.js`
+- [ ] `./layers/street-level/mapillary` → `./src/layers/streetLevel/providers/mapillary/index.js`
+- [ ] `./layers/street-level/mapillary/source` → `./src/layers/streetLevel/providers/mapillary/source.js`
+- [ ] `./layers/street-level/google` → `./src/layers/streetLevel/providers/google/index.js`
+- [ ] `./layers/street-level/kartaview` → `./src/layers/streetLevel/providers/kartaview/index.js`
+- [ ] `./layers/street-level/panoramax` → `./src/layers/streetLevel/providers/panoramax/index.js`
+- [ ] `./tools` → `./src/tools/index.js`
+- [ ] `./tools/mcp` → `./src/tools/mcp/index.js`
+- [ ] `./tools/panel` → `./src/tools/panel.js`
+- [ ] `./tools/services` → `./src/tools/services.js`
+- [ ] `./view` → `./src/view/index.js`
+- [ ] `./agent/world-packet` → `./src/agent/worldPacket.js`
+- [ ] `./geo` → `./src/geo/index.js`
+- [ ] `./sky` → `./src/sky/index.js`
+- [ ] `./render/contract` → `./src/render/contract/index.js`
+- [ ] `./render/stub` → `./src/render/stub/index.js`
+- [ ] `./render/occlusion` → `./src/render/occlusion/index.js`
+- [ ] `./render/camera/events` → `./src/render/camera/events.js`
+- [ ] `./render/camera/followTransition` → `./src/render/camera/followTransition.js`
+- [ ] `./render/cesium/plugin` → `./src/render/cesium/plugin.js`
+- [ ] `./render/cesium/unbound` → `./src/render/cesium/unbound.js`
+- [ ] `./render/conformance` → `./src/render/conformance/index.js`
+- [ ] `./render/input/router` → `./src/render/input/router.js`
+- [ ] `./render/stub/camera` → `./src/render/stub/camera.js`
+- [ ] `./render/stub/viewRectangle` → `./src/render/stub/viewRectangle.js`
+- [ ] `./render/stub/harness` → `./src/render/stub/harness.js`
+- [ ] `./render/motion` → `./src/render/motion/iconMotion.js`
+- [ ] `./render/iconSegment` → `./src/data/iconSegment.js`
+- [ ] `./render/recession` → `./src/render/recession.js`
+- [ ] `./render/modelParts` → `./src/render/modelParts.js`
+- [ ] `./render/windStreamlines` → `./src/layers/wind/streamlines.js`
+- [ ] `./render/weather` → `./src/render/weather.js`
+- [ ] `./weather/effects` → `./src/weatherEffectsMath.js`
+- [ ] `./geo/screenCluster` → `./src/geo/screenCluster.js`
+- [ ] `./fleet` → `./src/fleet/index.js`
+- [ ] `./layers/wildlife-sightings` → `./src/layers/wildlifeSightings/index.js`
+- [ ] `./layers/wildlife-sightings/source` → `./src/layers/wildlifeSightings/source.js`
+
+## Criterio de auditoría por función
+- [ ] Localizar el panel/control visible y el módulo que lo implementa.
+- [ ] Identificar proveedor/API, autenticación, cuotas, frescura y comportamiento sin conexión.
+- [ ] Identificar comandos de voz/esquema de acción cuando proceda.
+- [ ] Identificar pruebas automatizadas y fixtures existentes.
+- [ ] Verificar el comportamiento en la instancia integrada de J.A.R.V.I.S.
+- [ ] Registrar expresamente cualquier función excluida y su motivo.
+
+## Restricciones
+- La licencia MIT se aplica al código fuente; los datos y proveedores externos conservan sus licencias y términos.
+- Las claves y credenciales deben permanecer en el servidor, nunca en el HTML público.
+- No añadir identificación ni seguimiento de personas privadas.
+- Una casilla marcada solo significa auditada; no marcarla hasta disponer de evidencia.
+
+## Próxima auditoría
+Completar el cruce entre las 216 exportaciones, el catálogo real de capas/acciones, los controles de UI, los endpoints del servidor y los tests. Después ejecutar el motor y repetir la matriz desde J.A.R.V.I.S, no solo en modo standalone.
