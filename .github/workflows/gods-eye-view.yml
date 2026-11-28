@@ -1,0 +1,51 @@
+name: GOD'S EYE VIEW integration
+
+on:
+  push:
+    branches: [integracion/reutilizacion-proyectos]
+    paths:
+      - ".github/workflows/gods-eye-view.yml"
+      - "integraciones/gods-eye-view/**"
+      - ".gitmodules"
+  pull_request:
+    branches: [integracion/reutilizacion-proyectos]
+    paths:
+      - ".github/workflows/gods-eye-view.yml"
+      - "integraciones/gods-eye-view/**"
+      - ".gitmodules"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout J.A.R.V.I.S and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Node.js supported by upstream
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.0"
+          cache: npm
+          cache-dependency-path: integraciones/gods-eye-view/motor/package-lock.json
+
+      - name: Verify pinned upstream checkout and required structure
+        run: node integraciones/gods-eye-view/verify-upstream.mjs
+
+      - name: Install upstream dependencies
+        working-directory: integraciones/gods-eye-view/motor
+        run: npm ci
+
+      - name: Run upstream unit tests
+        working-directory: integraciones/gods-eye-view/motor
+        run: npm test
+
+      - name: Build upstream application
+        working-directory: integraciones/gods-eye-view/motor
+        run: npm run build
