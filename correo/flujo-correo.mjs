@@ -15,7 +15,7 @@ export class EmailWorkflow {
     if (!to?.trim() || !subject?.trim() || !body?.trim()) throw new Error("Destinatario, asunto y mensaje son obligatorios.");
     this.#validateAttachments(attachments);
     this.draft = { to: to.trim(), subject: subject.trim(), body: body.trim(), recipientVerified: Boolean(recipientVerified), attachments: [...attachments] };
-    this.#invalidateApproval(); this.status = "draft"; this.#activity("draft_created"); this.#emit();
+    this.#invalidateApproval(); this.lastAttemptId = null; this.status = "draft"; this.#activity("draft_created"); this.#emit();
     return this.draft;
   }
 
@@ -25,7 +25,7 @@ export class EmailWorkflow {
     const next = { ...this.draft, ...changes };
     if (Object.hasOwn(changes, "to")) next.recipientVerified = false;
     this.#validateAttachments(next.attachments || []);
-    this.draft = next; this.#invalidateApproval(); this.status = "draft";
+    this.draft = next; this.#invalidateApproval(); this.lastAttemptId = null; this.status = "draft";
     this.#activity("draft_updated"); this.#emit(); return this.draft;
   }
 
@@ -51,11 +51,11 @@ export class EmailWorkflow {
     if (this.sending) throw new Error("Ya hay un envío en curso.");
     const snapshot = this.#snapshot();
     const message = structuredClone(this.draft);
-    const attemptId = globalThis.crypto?.randomUUID?.() || `jarvis-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const attemptId = this.lastAttemptId || globalThis.crypto?.randomUUID?.() || `jarvis-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     this.lastAttemptId = attemptId; this.sending = true; this.status = "sending"; this.#emit();
     try {
       const result = await this.sendMessage(message, { idempotencyKey: attemptId });
-      this.status = "sent"; this.#activity("message_sent", { attemptId, providerMessageId: result?.id || null });
+      this.status = "sent"; this.lastAttemptId = null; this.#activity("message_sent", { attemptId, providerMessageId: result?.id || null });
       this.#emit(); this.approvedSnapshot = null; return result;
     } catch (error) {
       this.status = "error"; this.#activity("send_failed", { attemptId, reason: String(error?.message || error) });
