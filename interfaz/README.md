@@ -16,7 +16,7 @@ No se puede garantizar que el micrófono o el reconocimiento de voz funcionen de
 - Cambio entre modo voz e interfaz principal y modo chat.
 - Entrada por texto y comandos de interfaz en español.
 - Botón GOD'S EYE y panel integrado para cargar una instancia propia del globo.
-- Comandos «ponme la Tierra» / «abre el globo» y «cierra el globo». La instancia se configura con `window.JARVIS_CONFIG.godsEyeUrl`; por defecto usa `http://localhost:5173/`.
+- Comandos «ponme la Tierra» / «abre el globo» y «cierra el globo». La instancia se configura con `window.JARVIS_CONFIG.godsEyeUrl`; por defecto usa `http://localhost:4173/` (puerto Vite documentado por el proyecto upstream).
 - Activación/parada de micrófono y medidor de volumen si Web Audio y permisos están disponibles.
 - Voz de salida con selector de voces españolas instaladas.
 - Preferencias para voz, sugerencias y memoria local.
