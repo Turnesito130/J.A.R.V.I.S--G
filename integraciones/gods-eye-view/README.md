@@ -7,7 +7,7 @@ Integrar el proyecto oficial [bilawalsidhu/gods-eye-view](https://github.com/bil
 - La interfaz de J.A.R.V.I.S tiene un botón **GOD'S EYE**.
 - Los comandos «ponme la Tierra», «abre el globo» y «ponme GOD'S EYE» abren el panel integrado.
 - «Cierra el globo» oculta el panel sin cerrar la conversación.
-- El panel carga la instancia del módulo desde `http://localhost:5173/` por defecto.
+- El panel carga la instancia del módulo desde `http://localhost:4173/` por defecto.
 - Se puede cambiar la URL antes de cargar la interfaz definiendo `window.JARVIS_CONFIG = { godsEyeUrl: "https://TU-SERVIDOR/" }`.
 - Se conserva el enlace a la aplicación independiente como alternativa.
 
@@ -15,7 +15,7 @@ Integrar el proyecto oficial [bilawalsidhu/gods-eye-view](https://github.com/bil
 El repositorio oficial no ofrece aún un servicio alojado público para incrustar; la web oficial indica que la versión alojada está en preparación. Por eso el panel necesita una instancia propia de GOD'S EYE VIEW ejecutándose en un servidor accesible por HTTPS. La URL localhost solo sirve cuando el servidor se ejecuta en el mismo dispositivo; no resuelve el caso del Chromebook administrado.
 
 ## Instalación del motor oficial
-El proyecto requiere Node.js 24.14+ o 26.x, dependencias instaladas y su servidor Vite. Consulta siempre las instrucciones actuales del repositorio oficial:
+El proyecto requiere Node.js 24.14+ o 26.x, dependencias instaladas y su servidor Vite. La guía actual indica que el servidor local abre en `http://localhost:4173`. Consulta siempre las instrucciones actuales del repositorio oficial:
 - https://github.com/bilawalsidhu/gods-eye-view
 - https://github.com/bilawalsidhu/gods-eye-view/blob/main/CONTRIBUTING.md
 
