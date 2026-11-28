@@ -1,26 +1,60 @@
-# Prototipo de interfaz holográfica J.A.R.V.I.S-G
+# J.A.R.V.I.S-G · Consola local para Chromebook
 
-Esta carpeta contiene el primer prototipo visual, aislado en la rama `integracion/reutilizacion-proyectos`.
+## Objetivo
+Interfaz autocontenida que puede abrirse desde un archivo local. No necesita Linux, extensiones, terminal ni instalar paquetes. Es una base de interfaz y comandos locales, no un sustituto del cerebro remoto.
 
-## Incluye
-- Núcleo circular holográfico en CSS con anillos, marcas y brillo cian.
-- Activación de micrófono mediante `getUserMedia`.
-- Medición RMS del volumen del micrófono para escalar el núcleo en tiempo real.
-- Reconocimiento de voz del navegador para los comandos de modo chat, modo voz e imágenes.
-- Panel lateral de transcripción y voz de salida mediante `SpeechSynthesis`.
-- Preferencia de mostrar/ocultar el área de imágenes.
+## Abrir
+1. Descarga el paquete ZIP.
+2. Descomprímelo desde la aplicación Archivos.
+3. Abre `JARVIS_CHROMEBOOK/index.html` con Chrome.
+4. Si ChromeOS pregunta cómo abrirlo, selecciona Chrome.
 
-## Límites actuales (importantes)
-- Es un prototipo de interfaz, no el asistente completo: no está conectado todavía a Gemini, memoria, investigación web ni a un proveedor de búsqueda de imágenes.
-- El área de imágenes es un marcador; los controles cambian la preferencia visual, pero aún no buscan ni cargan fotografías.
-- El tamaño responde de forma medible al volumen del micrófono. Durante la voz sintetizada hay una animación visual; `SpeechSynthesis` del navegador no expone el audio de salida como flujo para medir su volumen real. Para conseguir reactividad acústica real de la voz de JARVIS habrá que usar salida de audio reproducible y conectarla a Web Audio.
-- La selección de voz masculina depende de los nombres de voces instaladas en el navegador/sistema. La API del navegador no ofrece un indicador universal y fiable de género; hay que probarlo en el dispositivo objetivo.
-- Requiere navegador compatible, permiso de micrófono y contexto seguro (HTTPS o localhost). El reconocimiento de voz no está disponible en todos los navegadores.
+No se puede garantizar que el micrófono o el reconocimiento de voz funcionen desde `file://`: dependen del navegador, de las políticas del dispositivo y de los permisos disponibles. El chat escrito es la alternativa.
 
-## Prueba manual
-1. Abre `interfaz/index.html` desde un servidor HTTPS o localhost.
-2. Permite el micrófono y habla a diferentes volúmenes: el núcleo debe cambiar de tamaño.
-3. Prueba «ponme el chat», «vuelve a la voz», «ponme imágenes» y «no me pongas imágenes».
-4. Comprueba la voz de salida y la disponibilidad de voces españolas en el dispositivo.
+## Funciones implementadas
+- Interfaz holográfica responsive y movimiento reducido.
+- Cambio entre modo voz e interfaz principal y modo chat.
+- Entrada por texto y comandos de interfaz en español.
+- Activación/parada de micrófono y medidor de volumen si Web Audio y permisos están disponibles.
+- Voz de salida con selector de voces españolas instaladas.
+- Preferencias para voz, sugerencias y memoria local.
+- Historial local limitado a los últimos 100 mensajes; puede desactivarse y borrarse.
+- Mensajes renderizados con `textContent`, sin insertar HTML del usuario.
+- Sin claves API, contraseñas ni secretos incluidos.
 
-No se ha afirmado compatibilidad universal ni se ha probado todavía en el Acer Chromebook del usuario.
+## Comandos
+- «ponme el chat» / «abre el chat»
+- «vuelve a la voz» / «modo voz»
+- «abre ajustes» / «cierra ajustes»
+- «silencio»
+- «limpia el chat»
+- «detén el micrófono» / «activa el micrófono»
+- «ayuda»
+
+## Funciones aún no conectadas
+| Área | Estado |
+|---|---|
+| Interfaz holográfica | Implementada en navegador |
+| Comandos de interfaz | Implementados |
+| Voz de navegador | Si el navegador la soporta |
+| Memoria local | Implementada, solo en este dispositivo |
+| Cerebro conversacional (Gemini u otro) | No conectado |
+| Buscador web e investigación prolongada | No conectado |
+| Búsqueda y visualización de imágenes | No conectado |
+| Memoria remota/sincronizada | No conectada |
+| Gmail y Calendar | No conectados |
+| Code Engine / terminal remota tipo Codex | No conectado |
+| Control de dispositivos | No conectado |
+
+La voz masculina no puede garantizarse universalmente: ChromeOS expone las voces instaladas, pero no una propiedad fiable de género. Se puede seleccionar manualmente una voz española disponible.
+
+## Seguridad
+- No guardes claves de proveedores en HTML o JavaScript del navegador.
+- El historial, si está activado, permanece en el almacenamiento local de ese perfil. No se sincroniza entre dispositivos.
+- Desactivar memoria elimina el historial de esta demo en ese navegador.
+- Abrir un ZIP no elimina bloqueos de red ni restricciones de ChromeOS.
+- Las conexiones remotas futuras necesitan backend autenticado, HTTPS, permisos mínimos y secretos solo en el servidor.
+
+## Pruebas
+Desde un entorno con Node.js: `node --test interfaz/tests/smoke.test.mjs`.
+Comprueban estructura, controles y sintaxis del JavaScript embebido. No sustituyen una prueba física en el Acer ni una prueba real de micrófono.
