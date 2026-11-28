@@ -15,6 +15,8 @@ No se puede garantizar que el micrófono o el reconocimiento de voz funcionen de
 - Interfaz holográfica responsive y movimiento reducido.
 - Cambio entre modo voz e interfaz principal y modo chat.
 - Entrada por texto y comandos de interfaz en español.
+- Botón GOD'S EYE y panel integrado para cargar una instancia propia del globo.
+- Comandos «ponme la Tierra» / «abre el globo» y «cierra el globo». La instancia se configura con `window.JARVIS_CONFIG.godsEyeUrl`; por defecto usa `http://localhost:5173/`.
 - Activación/parada de micrófono y medidor de volumen si Web Audio y permisos están disponibles.
 - Voz de salida con selector de voces españolas instaladas.
 - Preferencias para voz, sugerencias y memoria local.
@@ -29,6 +31,8 @@ No se puede garantizar que el micrófono o el reconocimiento de voz funcionen de
 - «silencio»
 - «limpia el chat»
 - «detén el micrófono» / «activa el micrófono»
+- «ponme la Tierra» / «abre el globo» / «ponme GOD'S EYE»
+- «cierra el globo»
 - «ayuda»
 
 ## Funciones aún no conectadas
@@ -44,6 +48,7 @@ No se puede garantizar que el micrófono o el reconocimiento de voz funcionen de
 | Memoria remota/sincronizada | No conectada |
 | Gmail y Calendar | No conectados |
 | Code Engine / terminal remota tipo Codex | No conectado |
+| GOD'S EYE VIEW (motor 3D) | Punto de entrada integrado; requiere instancia desplegada y URL configurada |
 | Control de dispositivos | No conectado |
 
 La voz masculina no puede garantizarse universalmente: ChromeOS expone las voces instaladas, pero no una propiedad fiable de género. Se puede seleccionar manualmente una voz española disponible.
@@ -58,3 +63,6 @@ La voz masculina no puede garantizarse universalmente: ChromeOS expone las voces
 ## Pruebas
 Desde un entorno con Node.js: `node --test interfaz/tests/smoke.test.mjs`.
 Comprueban estructura, controles y sintaxis del JavaScript embebido. No sustituyen una prueba física en el Acer ni una prueba real de micrófono.
+
+
+La integración GOD'S EYE VIEW está documentada en `integraciones/gods-eye-view/README.md`. El panel no contiene el motor 3D: lo carga desde una instancia propia. El sitio oficial indica que su versión alojada pública todavía está en preparación; para uso remoto hace falta desplegar el proyecto en un servidor HTTPS. La URL localhost solo sirve cuando el servidor se ejecuta en el mismo dispositivo.
