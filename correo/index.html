@@ -2,33 +2,38 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061521"><title>JARVIS · Correo seguro</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(circle at 50% 0,#12384b,#050b13 65%);color:#e5fbff;font:15px system-ui;min-height:100vh}
-main{max-width:760px;margin:auto;border:1px solid #45d9ed88;border-radius:16px;padding:24px;background:#061521eF;box-shadow:0 0 40px #14c9ff20}
+main{max-width:760px;margin:auto;border:1px solid #45d9ed88;border-radius:16px;padding:24px;background:#061521ef;box-shadow:0 0 40px #14c9ff20}
 h1{font-size:19px;letter-spacing:.16em;color:#a9faff}p{color:#8ab9c5}label{display:block;margin:15px 0 6px;color:#8fdce8;font-size:12px;letter-spacing:.1em}
-input,textarea{width:100%;padding:12px;background:#081e2b;color:#e8fcff;border:1px solid #347e91;border-radius:7px;font:inherit}textarea{min-height:150px;resize:vertical}
+input,textarea{width:100%;padding:12px;background:#081e2b;color:#e8fcff;border:1px solid #347e91;border-radius:7px;font:inherit}input[type=checkbox]{width:auto}textarea{min-height:150px;resize:vertical}
 .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}button{padding:11px 14px;border:1px solid #43cfe8;border-radius:7px;background:#0d3446;color:#e7fcff;cursor:pointer}button:disabled{opacity:.35;cursor:not-allowed}
 #status{margin-top:18px;padding:12px;border-left:3px solid #53e7fa;background:#0b2938;white-space:pre-wrap}small{color:#78aab7}
 </style></head><body><main>
 <h1>J.A.R.V.I.S-G / CORREO SEGURO</h1>
-<p>Prepara el mensaje, escucha el correo completo y revísalo. Esta pantalla aún no está conectada a Gmail.</p>
-<label for="to">DESTINATARIO</label><input id="to" type="email" placeholder="correo@ejemplo.com">
+<p>Prepara el mensaje, verifica la dirección, escucha el correo completo y revísalo. Esta demo aún no está conectada a Gmail.</p>
+<label for="to">DESTINATARIO (DIRECCIÓN EXACTA)</label><input id="to" type="email" autocomplete="off" placeholder="correo@ejemplo.com">
+<label><input id="verified" type="checkbox"> He comprobado que esta dirección pertenece a la persona correcta</label>
 <label for="subject">ASUNTO</label><input id="subject" placeholder="Asunto del correo">
 <label for="body">MENSAJE</label><textarea id="body" placeholder="Escribe aquí el contenido..."></textarea>
+<label for="attachments">ARCHIVOS ADJUNTOS (máximo 10 MB por archivo)</label><input id="attachments" type="file" multiple>
 <div class="actions"><button id="prepare">PREPARAR BORRADOR</button><button id="read" disabled>LEER EN VOZ ALTA</button><button id="approve" disabled>HE ESCUCHADO Y APRUEBO</button><button id="send" disabled>ENVIAR (GMAIL NO CONECTADO)</button><button id="cancel">CANCELAR</button></div>
 <div id="status" role="status" aria-live="polite">Estado: esperando un borrador.</div>
-<small>Regla de seguridad: cualquier modificación invalida la aprobación y obliga a volver a leer el mensaje completo.</small>
+<small>Cualquier cambio invalida la aprobación. Esta demostración no envía ni guarda mensajes en Gmail.</small>
 </main><script type="module">
 import { EmailWorkflow } from "./flujo-correo.mjs";
 const $=id=>document.getElementById(id);
 const workflow=new EmailWorkflow({onState:state=>{
   $("status").textContent="Estado: "+state.status+(state.approved?" · aprobación vigente":"");
-  $("read").disabled=!state.draft;
+  $("read").disabled=!state.draft||state.sending;
   $("approve").disabled=state.status!=="read";
   $("send").disabled=true;
+  $("cancel").disabled=state.sending;
 }});
-$("prepare").onclick=()=>{try{workflow.prepare({to:$("to").value,subject:$("subject").value,body:$("body").value});$("status").textContent="Borrador preparado. Pulsa «Leer en voz alta» para escuchar destinatario, asunto y contenido."}catch(e){$("status").textContent=e.message}};
-$("read").onclick=async()=>{try{await workflow.readAloud();$("status").textContent="Lectura terminada. Si estás conforme, aprueba el mensaje; si no, edítalo y vuelve a escucharlo."}catch(e){$("status").textContent=e.message}};
+$("prepare").onclick=()=>{try{workflow.prepare({to:$("to").value,recipientVerified:$("verified").checked,subject:$("subject").value,body:$("body").value,attachments:[...$("attachments").files]});$("status").textContent="Borrador preparado. Pulsa «Leer en voz alta» para escuchar destinatario, asunto, mensaje y adjuntos."}catch(e){$("status").textContent=e.message}};
+$("read").onclick=async()=>{try{await workflow.readAloud();$("status").textContent="Lectura terminada. Verifica la dirección y aprueba si estás conforme. Si cambias algo, vuelve a escuchar el correo."}catch(e){$("status").textContent=e.message}};
 $("approve").onclick=()=>{try{workflow.approve();$("status").textContent="Aprobación registrada para esta versión exacta. El envío real permanece bloqueado hasta conectar Gmail."}catch(e){$("status").textContent=e.message}};
 $("send").onclick=()=>workflow.send().catch(e=>$("status").textContent=e.message);
-$("cancel").onclick=()=>{workflow.cancel();$("status").textContent="Borrador cancelado."};
-for(const id of ["to","subject","body"])$(id).addEventListener("input",()=>{if(workflow.draft){try{workflow.update({[id==="to"?"to":id]:$(id).value})}catch{}}});
+$("cancel").onclick=()=>{try{workflow.cancel();$("status").textContent="Borrador cancelado."}catch(e){$("status").textContent=e.message}};
+for(const id of ["to","subject","body"])$(id).addEventListener("input",()=>{if(workflow.draft){try{workflow.update({[id]:$(id).value})}catch(e){$("status").textContent=e.message}}});
+$("verified").addEventListener("change",()=>{if(workflow.draft){try{workflow.update({recipientVerified:$("verified").checked})}catch(e){$("status").textContent=e.message}}});
+$("attachments").addEventListener("change",()=>{if(workflow.draft){try{workflow.update({attachments:[...$("attachments").files]})}catch(e){$("status").textContent=e.message}}});
 </script></body></html>
