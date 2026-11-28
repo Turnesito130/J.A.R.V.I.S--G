@@ -50,3 +50,8 @@ Esta rama es una zona segura de integración. La creación de la rama no modific
 3. Revisar la interfaz histórica J.A.R.E.D y los módulos de E.D que sean compatibles.
 4. Crear adaptadores para unificar memoria, voz, investigación y herramientas.
 5. Ejecutar pruebas de integración y documentar los resultados.
+
+
+## Avance añadido: módulo de correo seguro
+
+Se ha creado `correo/flujo-correo.mjs` con una máquina de estados que exige preparar, leer en voz alta, aprobar expresamente y solo entonces invocar un adaptador de envío. Cualquier edición invalida la aprobación. Sin adaptador Gmail, el envío falla de forma cerrada. También se añadió una demo `correo/index.html`, documentación y pruebas automatizadas `correo/flujo-correo.test.mjs`. La conexión OAuth/Gmail API y la ejecución de las pruebas siguen pendientes; no se afirma que el envío real esté implementado.
