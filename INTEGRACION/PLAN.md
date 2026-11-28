@@ -78,3 +78,12 @@ La guía de esta integración está en `integraciones/gods-eye-view/README.md`.
 **Pendiente y no simulado:** no se ha copiado aún el árbol completo de código upstream, no hay una instancia desplegada ni una URL HTTPS remota configurada, y no se ha probado el globo real dentro del iframe. La web oficial informa de que su versión alojada está en preparación. Para que funcione en el Acer sin ejecutar Node localmente, falta desplegar el motor oficial en un servidor remoto y configurar esa URL. Tampoco se ha conectado todavía el puente MCP para que J.A.R.V.I.S consulte o controle capas y anotaciones del globo.
 
 Esta fase es una integración real del punto de entrada de interfaz, no la integración completa del motor geoespacial.
+
+
+## GOD'S EYE VIEW — motor upstream completo fijado
+
+Se añadió el proyecto oficial como submódulo Git en `integraciones/gods-eye-view/motor`, con `.gitmodules` apuntando a `https://github.com/bilawalsidhu/gods-eye-view.git`. El submódulo está fijado al commit upstream `3e3e499d7b5a6e40fcae3c4656f2f60838184b59` (28-11-2026). Se verificó en el árbol remoto que la entrada existe como gitlink (modo `160000`) y que coincide con ese SHA. No es una copia independiente de todos los blobs dentro de J.A.R.V.I.S: es una referencia versionada al repositorio original completo, que debe inicializarse con `git submodule update --init --recursive`.
+
+La guía `integraciones/gods-eye-view/README.md` contiene inventario inicial, instrucciones de checkout, requisitos, restricciones de licencias/datos y lista de validación pendiente. El código upstream declara MIT para el software, pero explícitamente excluye de esa licencia datos de terceros; hay conjuntos no comerciales y proveedores con términos/cuotas propios. Deben revisarse antes de distribuir/desplegar.
+
+**No probado aún:** checkout del submódulo, instalación de dependencias, doctor, suites de test, build, despliegue HTTPS, embedding, integración de voz, MCP y paridad funcional. El botón/panel anterior no equivale a motor operativo. No marcar el objetivo como completado hasta cerrar la matriz de pruebas.
