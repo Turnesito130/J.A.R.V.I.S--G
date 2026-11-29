@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+
 from evaluation import CASES, DIMENSIONS, Case, parse_json, evaluate
 
 
