@@ -58,9 +58,18 @@ def _workspace_path(workspace_id: str) -> Path:
 
 def create_workspace(repository: str, base_branch: str | None = None) -> dict:
     repository = str(repository or "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository):
+    match = re.fullmatch(r"([A-Za-z0-9_.-]{1,100})/([A-Za-z0-9_.-]{1,100})", repository)
+    if not match or match.group(1) in {".", ".."} or match.group(2) in {".", ".."}:
         raise WorkspaceError("Indica el repositorio con formato propietario/repositorio.")
-    if base_branch and (len(base_branch) > 120 or not re.fullmatch(r"[A-Za-z0-9_./-]+", base_branch) or ".." in base_branch):
+    if base_branch and (
+        len(base_branch) > 120
+        or base_branch.startswith("-")
+        or base_branch.endswith(("/", "."))
+        or "//" in base_branch
+        or ".." in base_branch
+        or "@{" in base_branch
+        or not re.fullmatch(r"[A-Za-z0-9_./-]+", base_branch)
+    ):
         raise WorkspaceError("Nombre de rama no válido.")
     if not GITHUB_TOKEN:
         raise WorkspaceError("Falta configurar JARVIS_GITHUB_TOKEN en el servidor.")
