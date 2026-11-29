@@ -248,6 +248,11 @@ async def chat(req: ChatRequest):
     memory_context = "\n".join(
         f"- {item['content']}" for item in relevant
     ) or "No hay recuerdos guardados todavía."
+    system = SYSTEM_PROMPT + (
+        f"\nTipo de tarea estimado: {task['kind']}; complejidad alta: {task['complex']}. "
+        "Usa esto solo como orientación, no como una conclusión obligatoria."
+        "\nRecuerdos relevantes guardados por el usuario:\n" + memory_context
+    )
 
     research_results = []
     research_context = ""
@@ -272,11 +277,6 @@ async def chat(req: ChatRequest):
             conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)", (req.conversation_id, "user", req.message, now))
             conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)", (req.conversation_id, "assistant", answer, now))
         return ChatResponse(conversation_id=req.conversation_id, answer=answer, model="jarvis-local-router-v1", memory_used=len(relevant))
-    system = SYSTEM_PROMPT + (
-        f"\nTipo de tarea estimado: {task['kind']}; complejidad alta: {task['complex']}. "
-        "Usa esto solo como orientación, no como una conclusión obligatoria."
-        "\nRecuerdos relevantes guardados por el usuario:\n" + memory_context
-    )
     payload = {
         "model": MODEL_NAME,
         "messages": [{"role": "system", "content": system}, *history, {"role": "user", "content": req.message}],
