@@ -1,4 +1,4 @@
-name: JARVIS backend tests
+name: JARVIS backend and interface checks
 
 on:
   push:
@@ -6,10 +6,12 @@ on:
       - integracion/reutilizacion-proyectos
     paths:
       - "backend/**"
+      - "interfaz/**"
       - ".github/workflows/jarvis-backend.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "interfaz/**"
       - ".github/workflows/jarvis-backend.yml"
 
 jobs:
@@ -20,5 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: python -m pip install -r backend/requirements.txt
       - run: python -m pytest -q backend/test_app.py
+      - run: node interfaz/check-inline.mjs
