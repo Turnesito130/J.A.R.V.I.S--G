@@ -18,9 +18,9 @@ from research import search_web
 from tools import run_tool
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
-MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "").rstrip("/")
+MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
 MODEL_API_KEY = os.getenv("JARVIS_MODEL_API_KEY", "")
-MODEL_NAME = os.getenv("JARVIS_MODEL_NAME", "")
+MODEL_NAME = os.getenv("JARVIS_MODEL_NAME", "gemini-3.8-flash")
 API_TOKEN = os.getenv("JARVIS_API_TOKEN", "")
 MAX_MEMORIES = 500
 
@@ -125,6 +125,8 @@ def health():
         "ok": True,
         "service": "jarvis-api",
         "model_configured": bool(MODEL_BASE_URL and MODEL_API_KEY and MODEL_NAME),
+        "model_provider": "gemini" if "generativelanguage.googleapis.com" in MODEL_BASE_URL else "openai-compatible",
+        "model_name": MODEL_NAME or None,
         "memory_enabled": True,
         "auth_configured": bool(API_TOKEN),
     }
