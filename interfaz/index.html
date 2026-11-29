@@ -401,7 +401,7 @@ async function connectBleDevice(){
  }
  const select=$('bleCharacteristic');select.replaceChildren();
  bleEntries.forEach((entry,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=entry.service+' · '+entry.characteristic.uuid+' · '+entry.props;select.append(option)});
- select.disabled=bleEntries.length===0;$('bleRead').disabled=!bleEntries.some(x=>x.characteristic.properties.read);$('bleWrite').disabled=!bleEntries.some(x=>x.characteristic.properties.write||x.characteristic.properties.writeWithoutResponse);$('bleDisconnect').disabled=false;
+ select.disabled=bleEntries.length===0;const firstBle=selectedBleCharacteristic();$('bleRead').disabled=!firstBle||!firstBle.properties.read;$('bleWrite').disabled=!firstBle||!(firstBle.properties.write||firstBle.properties.writeWithoutResponse);$('bleDisconnect').disabled=false;
  $('bleStatus').textContent='Conectado: '+(bleDevice.name||'dispositivo')+' · '+services.length+' servicios autorizados · '+bleEntries.length+' características. Si no aparece la característica necesaria, introduce su UUID de servicio y vuelve a conectar.';
 }
 async function readBleValue(){
