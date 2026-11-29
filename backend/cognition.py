@@ -112,3 +112,33 @@ def classify_task(query: str) -> dict:
         "matched_intents": matches,
         "multi_step": multi_step,
     }
+
+
+def select_history(history: list[dict], max_messages: int = 24, max_chars: int = 36000) -> list[dict]:
+    """Keep the newest complete turns within a bounded context budget."""
+    if max_messages <= 0 or max_chars <= 0:
+        return []
+    selected = []
+    used = 0
+    for item in reversed(history):
+        role = str(item.get("role", ""))
+        content = str(item.get("content", ""))
+        if role not in {"user", "assistant"} or not content:
+            continue
+        remaining = max_chars - used
+        if remaining <= 0:
+            break
+        if len(content) > remaining:
+            # Do not keep a misleading fragment of an old message.
+            if not selected:
+                selected.append({"role": role, "content": content[-remaining:]})
+            break
+        selected.append({"role": role, "content": content})
+        used += len(content)
+        if len(selected) >= max_messages:
+            break
+    selected.reverse()
+    # A model conversation should not begin with an assistant message.
+    while selected and selected[0]["role"] == "assistant":
+        selected.pop(0)
+    return selected
