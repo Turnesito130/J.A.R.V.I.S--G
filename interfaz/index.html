@@ -78,6 +78,8 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <div class="composer"><button id="chooseProjectFolder" type="button">ELEGIR CARPETA PARA PROYECTOS</button></div>
 <div class="small" id="projectStatus" aria-live="polite">Ninguna carpeta de proyectos autorizada.</div>
 <div class="composer"><button id="diagnoseProject" type="button">DIAGNOSTICAR ÚLTIMO PROYECTO</button><button id="previewProject" type="button">PREVISUALIZAR</button></div>
+<div class="composer"><button id="syncProjectToWorkspace" type="button">SINCRONIZAR PROYECTO CON TERMINAL</button></div>
+<div class="small">Copia los archivos del último proyecto creado a la rama aislada del workspace remoto. No hace commit ni push. Después podrás ejecutar sus pruebas en Codespaces.</div>
 <div class="small">Diagnóstico local: estructura, archivos vacíos, HTML y sintaxis JavaScript básica. La terminal remota trabaja sobre un espacio de trabajo GitHub separado; aún no ejecuta directamente la carpeta local recién creada.</div>
 <div class="setting"><strong>J.A.R.V.I.S CODE · TERMINAL REMOTA</strong></div>
 <div class="small">Conecta el servidor privado configurado en la parte superior. Escribe un repositorio tuyo de GitHub para crear un espacio de trabajo separado.</div>
@@ -327,6 +329,28 @@ async function createCodeWorkspace(){
  $('workspaceStatus').textContent='Conectado: '+data.repository+' · rama '+data.work_branch+' · ID '+codeWorkspaceId;
  $('terminalOutput').textContent='Espacio de trabajo creado. La rama original no se modifica.';
 }
+async function syncLastProjectToWorkspace(){
+ if(!API_BASE||!API_TOKEN)throw new Error('Configura primero la URL y el token del servidor privado.');
+ if(!codeWorkspaceId)throw new Error('Crea primero un espacio de trabajo remoto desde tu repositorio.');
+ if(!lastGeneratedProject)throw new Error('Primero crea un proyecto en esta sesión.');
+ if(lastGeneratedProject.files.length>100)throw new Error('El proyecto supera los 100 archivos permitidos por sincronización.');
+ const files=[];let total=0;
+ for(const relative of lastGeneratedProject.files){
+  const parts=relative.split('/');let parent=lastGeneratedProject.handle;
+  for(const part of parts.slice(0,-1))parent=await parent.getDirectoryHandle(part);
+  const handle=await parent.getFileHandle(parts[parts.length-1]);
+  const file=await handle.getFile();
+  if(file.size>200000)throw new Error('El archivo '+relative+' supera 200 KB.');
+  total+=file.size;if(total>2000000)throw new Error('El proyecto supera 2 MB por sincronización.');
+  files.push({path:relative,content:await file.text()});
+ }
+ $('workspaceStatus').textContent='Sincronizando '+files.length+' archivos con la rama aislada…';
+ const response=await fetch(API_BASE+'/v1/code/workspaces/'+encodeURIComponent(codeWorkspaceId)+'/sync',{method:'PUT',headers:authHeaders(),body:JSON.stringify({files})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
+ $('workspaceStatus').textContent='Sincronizados '+data.synced+' archivos · '+data.bytes+' bytes. Ya puedes usar la terminal remota.';
+ $('terminalOutput').textContent=data.note+'\\nArchivos: '+data.files.join('\\n');
+}
 async function runRemoteTerminal(){
  if(!API_BASE||!API_TOKEN)throw new Error('Configura el servidor privado en Ajustes.');
  if(!codeWorkspaceId)throw new Error('Crea primero un espacio de trabajo GitHub.');
@@ -409,6 +433,7 @@ $('chooseProjectFolder').addEventListener('click',chooseProjectFolder);
 $('diagnoseProject').addEventListener('click',diagnoseLastProject);
 $('createWorkspace').addEventListener('click',async()=>{try{await createCodeWorkspace()}catch(e){$('workspaceStatus').textContent='No conectado: '+e.message}});
 $('runTerminal').addEventListener('click',async()=>{try{await runRemoteTerminal()}catch(e){$('terminalOutput').textContent='Error: '+e.message}});
+$('syncProjectToWorkspace').addEventListener('click',async()=>{try{await syncLastProjectToWorkspace()}catch(e){$('workspaceStatus').textContent='Error de sincronización: '+e.message}});
 $('runDeviceDiagnostics').addEventListener('click',runBrowserDiagnostics);
 $('viewMemory').addEventListener('click',async()=>{try{await viewLongTermMemory()}catch(e){$('memoryList').textContent='Error: '+e.message}});
 $('previewProject').addEventListener('click',async()=>{try{await previewLastProject()}catch(e){notify(e.message)}});
