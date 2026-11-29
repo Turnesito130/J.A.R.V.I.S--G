@@ -16,7 +16,7 @@ un una unas uno unos y ya the and for with you your are
 """.split())
 
 SYNONYMS = {
-    "archivo": "fichero", "archivos": "fichero", "ficheros": "fichero",
+    "archivo": "fichero", "archivos": "fichero", "ficheros": "fichero",\n    "recuerde": "memoria", "recuerda": "memoria", "recuerdan": "memoria",
     "recordar": "memoria", "recuerdos": "memoria", "recuerdo": "memoria",
     "programar": "codigo", "programacion": "codigo", "desarrollar": "codigo",
     "arreglar": "corregir", "reparar": "corregir", "depurar": "corregir",
@@ -92,7 +92,7 @@ def classify_task(query: str) -> dict:
     value = normalize(query)
     words = len(value.split())
     matches = [name for name, pattern in TASK_PATTERNS if re.search(pattern, value)]
-    kind = matches[0] if matches else "conversación"
+    kind = ("investigación" if "investigación" in matches else matches[0]) if matches else "conversación"
     explicit_web = bool(re.search(
         r"\b(busca|buscar|investiga|investigar|encuentra fuentes|dame fuentes|"
         r"consulta internet|mira en internet|ultimas noticias)\b", value))
