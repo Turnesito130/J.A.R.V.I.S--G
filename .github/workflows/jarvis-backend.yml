@@ -1,0 +1,24 @@
+name: JARVIS backend tests
+
+on:
+  push:
+    branches:
+      - integracion/reutilizacion-proyectos
+    paths:
+      - "backend/**"
+      - ".github/workflows/jarvis-backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/jarvis-backend.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m pytest -q backend/test_app.py
