@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 import sqlite3
+from pathlib import Path
 import time
 from contextlib import contextmanager
 
@@ -53,6 +54,22 @@ def db():
           id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL UNIQUE,
           source TEXT NOT NULL DEFAULT 'user', created_at INTEGER NOT NULL)""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_memories_created ON memories(id)")
+        conn.execute("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        seeded = conn.execute("SELECT value FROM app_meta WHERE key='initial_memories_v1'").fetchone()
+        if not seeded:
+            seed_path = Path(__file__).with_name("initial_memories.json")
+            if seed_path.exists():
+                try:
+                    initial_memories = json.loads(seed_path.read_text(encoding="utf-8"))
+                    if isinstance(initial_memories, list):
+                        conn.executemany(
+                            "INSERT OR IGNORE INTO memories(content,source,created_at) VALUES(?,?,?)",
+                            [(str(value).strip()[:4000], "project-context", int(time.time()))
+                             for value in initial_memories if isinstance(value, str) and value.strip()],
+                        )
+                except (OSError, ValueError):
+                    pass
+            conn.execute("INSERT INTO app_meta(key,value) VALUES('initial_memories_v1','done')")
         yield conn
         conn.commit()
     finally:
