@@ -49,10 +49,22 @@ def test_blocked_symlink(tmp_path, monkeypatch):
         agent.read_file(workspace_id, "leak.txt")
 
 
-def test_workspace_requires_server_github_token(monkeypatch):
+def test_public_workspace_can_be_cloned_without_github_token(tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "GITHUB_TOKEN", "")
-    with pytest.raises(agent.WorkspaceError, match="JARVIS_GITHUB_TOKEN"):
-        agent.create_workspace("owner/repo")
+    monkeypatch.setattr(agent, "WORKSPACE_ROOT", tmp_path / "workspaces")
+    calls = []
+    def fake_git(args, cwd=None):
+        calls.append((args, cwd))
+        if args[0] == "clone":
+            target = Path(args[-1])
+            (target / ".git").mkdir(parents=True)
+        return ""
+    monkeypatch.setattr(agent, "_run_git", fake_git)
+    result = agent.create_workspace("owner/repo")
+    assert result["status"] == "ready"
+    assert calls[0][0][:3] == ["clone", "--depth", "1"]
+    assert calls[0][0][3] == "https://github.com/owner/repo.git"
+    assert calls[1][0][0:2] == ["switch", "-c"]
 
 
 def test_invalid_repository_name_is_rejected(monkeypatch):
