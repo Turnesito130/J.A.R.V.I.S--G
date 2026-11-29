@@ -1,0 +1,20 @@
+{
+  "name": "J.A.R.V.I.S + GOD'S EYE VIEW",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24.14.0"
+    }
+  },
+  "postCreateCommand": "npm --prefix \"GOD'S EYE VIEW\" ci",
+  "postStartCommand": "bash .devcontainer/start-codespace.sh",
+  "forwardPorts": [4173],
+  "portsAttributes": {
+    "4173": {
+      "label": "J.A.R.V.I.S + GOD'S EYE VIEW",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "remoteUser": "vscode"
+}
