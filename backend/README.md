@@ -39,6 +39,7 @@ Copia las variables anteriores al entorno del servidor antes de arrancarlo. No g
 ## Endpoints
 
 - `GET /health`: estado de configuración; nunca devuelve claves.
+- `POST /v1/provider/check`: realiza una petición real de diagnóstico a Gemini y confirma si responde; nunca devuelve la clave.
 - `POST /v1/chat`: conversación autenticada con Gemini, historial y recuerdos relevantes. Si falta la clave, el router local limitado lo dice claramente y no finge ser un modelo generativo.
 - `GET /v1/conversations/{id}`: historial reciente autenticado.
 - `GET /v1/memories`, `POST /v1/memories`, `POST /v1/memories/import`, `DELETE /v1/memories/{id}`: memoria persistente.
