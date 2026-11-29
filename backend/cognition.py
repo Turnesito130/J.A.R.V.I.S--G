@@ -23,6 +23,14 @@ SYNONYMS = {
     "arreglar": "corregir", "reparar": "corregir", "depurar": "corregir",
     "buscar": "investigar", "busqueda": "investigar", "investigacion": "investigar",
     "explicacion": "explicar", "explicame": "explicar",
+    "averigua": "investigar", "averiguar": "investigar", "consulta": "investigar",
+    "consultar": "investigar", "encuentra": "investigar", "localiza": "investigar",
+    "comprobacion": "verificar", "comprueba": "verificar", "verifica": "verificar",
+    "resumeme": "resumir", "resumen": "resumir", "sintetiza": "resumir",
+    "organiza": "organizar", "ordena": "organizar", "estructura": "organizar",
+    "disena": "disenar", "diseno": "disenar", "construye": "codigo",
+    "implementa": "codigo", "implementacion": "codigo", "optimiza": "optimizar",
+    "mejora": "optimizar", "mejorar": "optimizar", "diagnostica": "diagnosticar",
 }
 
 def normalize(value: str) -> str:
@@ -89,21 +97,29 @@ TASK_PATTERNS = [
 ]
 
 def classify_task(query: str) -> dict:
-    """Conservative routing hint; it never replaces Gemini's semantic understanding."""
+    """Route by intent, depth and freshness without mistaking explanation for web search."""
     value = normalize(query)
     words = len(value.split())
     matches = [name for name, pattern in TASK_PATTERNS if re.search(pattern, value)]
-    kind = ("investigación" if "investigación" in matches else matches[0]) if matches else "conversación"
+    kind = matches[0] if matches else "conversación"
+
     explicit_web = bool(re.search(
-        r"\b(busca|buscar|investiga|investigar|encuentra fuentes|dame fuentes|"
-        r"consulta internet|mira en internet|ultimas noticias)\b", value))
+        r"\b(busca|buscar|investiga|investigar|averigua|averiguar|consulta|consultar|"
+        r"encuentra|localiza|dame fuentes|consulta internet|mira en internet|"
+        r"ultimas noticias|que ha pasado|que ocurre hoy)\b", value))
     freshness = bool(re.search(
-        r"\b(actualmente|hoy|ahora mismo|ultimo|ultima|reciente|noticias|precio actual|"
-        r"estado actual|este ano|202[5-9])\b", value))
+        r"\b(actualmente|hoy|ahora mismo|ultimo|ultima|reciente|noticias|"
+        r"precio actual|estado actual|este ano|202[5-9]|vigente|en directo)\b", value))
+    depth_request = bool(re.search(
+        r"\b(profundamente|con detalle|detalladamente|paso a paso|por fases|"
+        r"de principio a fin|completo|completa|exhaustivo|exhaustiva|"
+        r"compara|comparar|analiza|analizar|disena|disenar|planifica|"
+        r"implementa|implementacion|optimiza|diagnostica|resuelve|resolver)\b", value))
     multi_step = bool(re.search(
-        r"paso a paso|por fases|primero.*despues|completo|de principio a fin|"
-        r"varios archivos|varias funciones|arquitectura|planifica|profundamente", value))
-    complex_task = words > 24 or multi_step or len(matches) > 1
+        r"paso a paso|por fases|primero.*despues|de principio a fin|"
+        r"varios archivos|varias funciones|arquitectura|planifica|"
+        r"profundamente|completo|completa|implementacion", value))
+    complex_task = words > 24 or multi_step or depth_request or len(matches) > 1
     return {
         "kind": kind,
         "complex": complex_task,
