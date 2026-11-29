@@ -172,3 +172,85 @@ def workspace_diff(workspace_id: str) -> dict:
     diff = _run_git(["diff", "--no-ext-diff", "--", "."], cwd=root)
     status = _run_git(["status", "--short"], cwd=root)
     return {"diff": diff[:100_000], "status": status[:20_000]}
+
+
+TERMINAL_COMMANDS = {
+    "pwd": ["pwd"],
+    "list": ["find", ".", "-maxdepth", "2", "-type", "f", "-not", "-path", "./.git/*"],
+    "git_status": ["git", "status", "--short", "--branch"],
+    "git_diff_stat": ["git", "diff", "--stat"],
+    "python_version": ["python", "--version"],
+    "node_version": ["node", "--version"],
+    "npm_version": ["npm", "--version"],
+    "python_compile": ["python", "-m", "compileall", "-q", "."],
+    "pytest": ["python", "-m", "pytest", "-q"],
+    "npm_test": ["npm", "test"],
+    "npm_build": ["npm", "run", "build"],
+}
+CODE_EXECUTION_COMMANDS = {"python_compile", "pytest", "npm_test", "npm_build"}
+
+
+def run_terminal_command(workspace_id: str, command: str, confirm_execution: bool = False) -> dict:
+    """Run a small allowlist of commands inside a Codespaces devcontainer only."""
+    root = _workspace_path(workspace_id)
+    if os.getenv("CODESPACES", "").lower() != "true" or os.getenv("JARVIS_TERMINAL_ENABLED", "").lower() != "true":
+        raise WorkspaceError(
+            "La terminal remota solo se habilita dentro de un GitHub Codespace y con JARVIS_TERMINAL_ENABLED=true."
+        )
+    if command not in TERMINAL_COMMANDS:
+        raise WorkspaceError("Comando no permitido. No se acepta una shell libre.")
+    if command in CODE_EXECUTION_COMMANDS and not confirm_execution:
+        raise WorkspaceError("Este comando ejecuta código del proyecto. Confirma la ejecución explícitamente.")
+    if command == "pytest" and not any((root / name).exists() for name in ("tests", "test", "pytest.ini", "pyproject.toml")):
+        raise WorkspaceError("No encuentro una configuración o carpeta de pruebas Python.")
+    if command in {"npm_test", "npm_build"}:
+        package_file = root / "package.json"
+        if not package_file.is_file():
+            raise WorkspaceError("Este proyecto no contiene package.json.")
+        try:
+            import json
+            package = json.loads(package_file.read_text(encoding="utf-8"))
+            script_name = "test" if command == "npm_test" else "build"
+            if script_name not in package.get("scripts", {}):
+                raise WorkspaceError("El proyecto no define el script npm " + script_name + ".")
+        except (OSError, ValueError) as exc:
+            raise WorkspaceError("No se pudo leer package.json.") from exc
+    env = {
+        "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "HOME": str(root / ".jarvis-home"),
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "CI": "1",
+        "npm_config_audit": "false",
+        "npm_config_fund": "false",
+    }
+    Path(env["HOME"]).mkdir(exist_ok=True)
+    try:
+        result = subprocess.run(
+            TERMINAL_COMMANDS[command],
+            cwd=str(root),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=90,
+            check=False,
+            shell=False,
+            start_new_session=True,
+        )
+    except subprocess.TimeoutExpired as exc:
+        output = (exc.stdout or "") + (exc.stderr or "")
+        return {"command": command, "exit_code": 124, "timed_out": True, "output": output[-12000:]}
+    except OSError as exc:
+        raise WorkspaceError("No se pudo iniciar el comando en el Codespace.") from exc
+    output = ((result.stdout or "") + (result.stderr or ""))[-12000:]
+    return {
+        "command": command,
+        "exit_code": result.returncode,
+        "timed_out": False,
+        "output": output or ("Comando completado sin salida." if result.returncode == 0 else "El comando terminó con error sin mostrar detalles."),
+        "execution_warning": (
+            "Se ha ejecutado código del proyecto dentro del contenedor Codespaces. "
+            "No ejecutes proyectos de origen desconocido."
+            if command in CODE_EXECUTION_COMMANDS else None
+        ),
+    }
