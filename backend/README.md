@@ -1,53 +1,69 @@
 # J.A.R.V.I.S backend
 
-FastAPI service for provider-backed conversation, SQLite history, persistent memory, bounded web research and allowlisted utility tools.
+Backend FastAPI de J.A.R.V.I.S. **Gemini es el cerebro conversacional principal**; la memoria, el historial, la investigación web y las herramientas seguras son módulos propios del proyecto.
 
-## Configure and run
+## Conectar el cerebro Gemini
 
-Run from `backend/`:
+La API usa la compatibilidad oficial de Gemini con Chat Completions. No se usa la API de OpenAI: se envían las peticiones directamente a Google con la clave de Gemini.
+
+1. Crea una clave en [Google AI Studio](https://aistudio.google.com/apikey).
+2. Guarda la clave como secreto del servidor en `JARVIS_MODEL_API_KEY`. No la pegues en el navegador, en GitHub ni en un archivo versionado.
+3. Configura estas variables en el servidor:
+
+```bash
+JARVIS_MODEL_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+JARVIS_MODEL_API_KEY=TU_CLAVE_DE_GEMINI
+JARVIS_MODEL_NAME=gemini-3.8-flash
+JARVIS_API_TOKEN=UN_TOKEN_PRIVADO_LARGO
+JARVIS_DB_PATH=jarvis.sqlite3
+JARVIS_CORS_ORIGINS=https://tu-dominio-de-jarvis.example
+```
+
+El backend llama a `/chat/completions` y autentica con `Authorization: Bearer`, tal como documenta Google. El modelo predeterminado es `gemini-3.8-flash`; se puede cambiar por otro modelo compatible cambiando `JARVIS_MODEL_NAME`.
+
+Consulta la disponibilidad, límites y condiciones de facturación de tu proyecto en Google AI Studio. No se presupone que el uso sea ilimitado ni gratuito.
+
+## Ejecutar en desarrollo
+
+Desde `backend/`:
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-export JARVIS_MODEL_BASE_URL="https://YOUR_OPENAI_COMPATIBLE_PROVIDER/v1"
-export JARVIS_MODEL_API_KEY="provider-secret"
-export JARVIS_MODEL_NAME="your-model-name"
-export JARVIS_API_TOKEN="a-long-random-private-token"
-export JARVIS_DB_PATH="jarvis.sqlite3"
-export JARVIS_CORS_ORIGINS="https://your-jarvis-host.example"
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-Store secrets in the host's secret manager. Never commit real tokens. The model endpoint must implement OpenAI-compatible `/chat/completions`. No provider is selected or paid for by this repository.
+Copia las variables anteriores al entorno del servidor antes de arrancarlo. No guardes claves reales en Git. `GET /health` indica si el modelo está configurado, qué proveedor detecta y el nombre del modelo, sin revelar secretos.
 
 ## Endpoints
 
-- `GET /health`: configuration status; no secrets.
-- `POST /v1/chat`: authenticated conversation, history and relevant memories. If no model is configured, a limited honest local router handles greetings/help and task classification; it does not pretend to be a generative model.
-- `GET /v1/conversations/{id}`: authenticated recent history.
-- `GET /v1/memories`, `POST /v1/memories`, `POST /v1/memories/import`, `DELETE /v1/memories/{id}`: persistent memory.
-- `POST /v1/research`: web search via DDGS metasearch, 1–8 results. Search results are leads, not exhaustive fact verification.
-- `POST /v1/tools/execute`: allowlisted `calculate`, `word_count`, `utc_time` tools.
+- `GET /health`: estado de configuración; nunca devuelve claves.
+- `POST /v1/chat`: conversación autenticada con Gemini, historial y recuerdos relevantes. Si falta la clave, el router local limitado lo dice claramente y no finge ser un modelo generativo.
+- `GET /v1/conversations/{id}`: historial reciente autenticado.
+- `GET /v1/memories`, `POST /v1/memories`, `POST /v1/memories/import`, `DELETE /v1/memories/{id}`: memoria persistente.
+- `POST /v1/research`: búsqueda web mediante DDGS, entre 1 y 8 resultados. Son pistas para investigar, no verificación exhaustiva.
+- `POST /v1/tools/execute`: herramientas permitidas `calculate`, `word_count`, `utc_time`.
 
-All routes except `/health` require `Authorization: Bearer <JARVIS_API_TOKEN>`. Configure exact CORS origins. Do not expose the service without a strong token and a protected HTTPS host.
+Todas las rutas salvo `/health` requieren `Authorization: Bearer <JARVIS_API_TOKEN>`. Configura orígenes CORS exactos. No expongas el backend sin token robusto y HTTPS.
 
-## Memory and cognition
+## Memoria y cognición
 
-`cognition.py` adapts Karen's task classification and lexical memory ranking. Up to 8 relevant memories are injected per turn. SQLite stores up to 500 memories. Karen's old browser memory export (`app: E.D.-2`, `format: 1`) can be imported from J.A.R.V.I.S settings. The project seeds agreed J.A.R.V.I.S operating principles once per database.
+`cognition.py` adapta la clasificación de tareas y el ranking léxico de recuerdos de Karen. Se inyectan hasta 8 recuerdos relevantes por turno. SQLite conserva hasta 500 recuerdos. La exportación de memoria del navegador de Karen (`app: E.D.-2`, `format: 1`) se puede importar desde los ajustes de J.A.R.V.I.S. El proyecto inicializa una sola vez los principios acordados para J.A.R.V.I.S.
 
-## Safe tools
+## Herramientas seguras
 
-The utility endpoint never evaluates Python or shell commands. Calculator input is parsed as a restricted arithmetic AST with bounds; unsupported functions, imports, file access and shell execution are rejected.
+El endpoint de utilidades no ejecuta Python ni comandos de shell arbitrarios. La calculadora analiza una AST aritmética restringida; rechaza funciones, imports, acceso a archivos y shell.
 
-## Email
+## Correo
 
-The separate `correo/` module implements draft review, full read-aloud, exact-recipient verification, version-bound approval and retry idempotency. Its tests run in CI. Gmail OAuth and a real Gmail send adapter are NOT connected; the interface deliberately keeps Send disabled.
+El módulo independiente `correo/` implementa borrador, lectura completa en voz alta, verificación exacta del destinatario, aprobación ligada a la versión y clave idempotente para reintentos. Sus pruebas se ejecutan en CI. OAuth de Gmail y un adaptador real de envío NO están conectados; la interfaz mantiene el envío desactivado.
 
-## Honest limits
+## Límites honestos
 
-- The local fallback is a router, not an LLM. A separately hosted model is still required for open-ended generative conversation.
-- Research depends on the backend's outbound internet access and the DDGS provider availability; results must be checked.
-- The email workflow is a tested approval gate, not a connected mail account.
-- Browser automation, arbitrary code execution, device control and autonomous programming are not enabled.
-- Cross-device memory requires the same secured backend URL/token on each device.
+- Gemini genera las respuestas abiertas; no se ha probado aún una llamada real con la clave de este usuario.
+- La búsqueda depende de que el backend tenga salida a Internet y de la disponibilidad del proveedor DDGS.
+- El módulo de correo es un flujo de aprobación probado, no una cuenta de correo conectada.
+- Automatización del navegador, ejecución arbitraria de código, control de dispositivos y programación autónoma todavía no están habilitados.
+- La memoria entre dispositivos requiere que todos usen la misma URL segura del backend.
+- El backend actual usa un token de acceso compartido; antes de un despliegue multiusuario hace falta añadir autenticación e aislamiento por usuario.
