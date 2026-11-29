@@ -237,3 +237,66 @@ def test_tools_module_has_bounded_text_count():
     result = run_tool("word_count", {"text": "JARVIS memoria persistente"})
     assert result["words"] == 3
     assert result["characters"] == 26
+
+
+
+def test_terminal_api_is_disabled_outside_codespaces(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.delenv("CODESPACES", raising=False)
+    monkeypatch.setenv("JARVIS_TERMINAL_ENABLED", "true")
+    result = client.get("/v1/code/terminal/capabilities", headers=AUTH)
+    assert result.status_code == 200
+    assert result.json()["available"] is False
+
+
+def test_terminal_requires_codespaces_and_explicit_code_execution_approval(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.setenv("JARVIS_TERMINAL_ENABLED", "true")
+    from agent_workspace import WORKSPACE_ROOT
+    workspace_id = "a" * 32
+    root = WORKSPACE_ROOT / workspace_id
+    root.mkdir(parents=True, exist_ok=True)
+    (root / ".git").mkdir(exist_ok=True)
+    try:
+        denied = client.post(
+            f"/v1/code/workspaces/{workspace_id}/terminal",
+            headers=AUTH,
+            json={"command": "python_compile", "confirm_execution": False},
+        )
+        assert denied.status_code == 422
+        assert "Confirma la ejecución" in denied.json()["detail"]
+
+        unknown = client.post(
+            f"/v1/code/workspaces/{workspace_id}/terminal",
+            headers=AUTH,
+            json={"command": "rm -rf /", "confirm_execution": True},
+        )
+        assert unknown.status_code == 422
+        assert "Comando no permitido" in unknown.json()["detail"]
+    finally:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_terminal_command_runs_without_shell_and_returns_bounded_output(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.setenv("JARVIS_TERMINAL_ENABLED", "true")
+    from agent_workspace import WORKSPACE_ROOT
+    workspace_id = "b" * 32
+    root = WORKSPACE_ROOT / workspace_id
+    root.mkdir(parents=True, exist_ok=True)
+    (root / ".git").mkdir(exist_ok=True)
+    try:
+        result = client.post(
+            f"/v1/code/workspaces/{workspace_id}/terminal",
+            headers=AUTH,
+            json={"command": "pwd"},
+        )
+        assert result.status_code == 200
+        assert result.json()["exit_code"] == 0
+        assert workspace_id in result.json()["output"]
+    finally:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
