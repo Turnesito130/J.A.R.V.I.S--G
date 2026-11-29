@@ -52,3 +52,39 @@ def test_task_classifier_detects_programming_and_multiple_intents():
 def test_task_classifier_handles_accents_and_plain_conversation():
     assert classify_task("¿Qué es la memoria persistente?")["kind"] == "explicación"
     assert classify_task("Hola, ¿qué tal?")["kind"] == "conversación"
+
+
+def test_select_history_keeps_newest_messages_within_budget():
+    from cognition import select_history
+    history = [
+        {"role": "user", "content": "old request"},
+        {"role": "assistant", "content": "old answer"},
+        {"role": "user", "content": "recent request"},
+        {"role": "assistant", "content": "recent answer"},
+    ]
+    selected = select_history(history, max_messages=3, max_chars=100)
+    assert [item["content"] for item in selected] == [
+        "old answer", "recent request", "recent answer"
+    ]
+
+
+def test_select_history_drops_old_context_and_orphan_assistant_start():
+    from cognition import select_history
+    history = [
+        {"role": "user", "content": "very old " + "x" * 100},
+        {"role": "assistant", "content": "old answer"},
+        {"role": "user", "content": "new question"},
+    ]
+    selected = select_history(history, max_messages=10, max_chars=40)
+    assert selected[-1]["content"] == "new question"
+    assert selected[0]["role"] == "user"
+    assert sum(len(item["content"]) for item in selected) <= 40
+
+
+def test_task_classifier_marks_comparison_and_planning_as_complex():
+    result = classify_task(
+        "Compara tres alternativas, analiza sus ventajas y prepara un plan de implementación."
+    )
+    assert result["kind"] == "planificación"
+    assert result["complex"] is True
+    assert "análisis" in result["matched_intents"]
