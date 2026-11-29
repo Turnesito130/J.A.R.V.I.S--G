@@ -98,3 +98,28 @@ def test_invalid_base_branch_is_rejected(monkeypatch, branch):
     monkeypatch.setattr(agent, "GITHUB_TOKEN", "test-token")
     with pytest.raises(agent.WorkspaceError, match="rama"):
         agent.create_workspace("owner/repo", branch)
+
+
+def test_sync_project_files_copies_nested_files_without_touching_git(tmp_path, monkeypatch):
+    workspace_id, repo = prepare_workspace(tmp_path, monkeypatch)
+    result = agent.sync_project_files(workspace_id, [
+        {"path": "src/app.py", "content": "print('new')\n"},
+        {"path": "assets/readme.txt", "content": "asset"},
+    ])
+    assert result["synced"] == 2
+    assert (repo / "src/app.py").read_text() == "print('new')\n"
+    assert (repo / "assets/readme.txt").read_text() == "asset"
+    assert (repo / ".git").is_dir()
+
+
+@pytest.mark.parametrize("files", [
+    [{"path": "../escape.txt", "content": "x"}],
+    [{"path": ".env", "content": "secret"}],
+    [{"path": "same.txt", "content": "a"}, {"path": "same.txt", "content": "b"}],
+    [{"path": "big.txt", "content": "x" * (agent.MAX_FILE_BYTES + 1)}],
+])
+def test_sync_project_files_rejects_unsafe_or_oversized_input(tmp_path, monkeypatch, files):
+    workspace_id, repo = prepare_workspace(tmp_path, monkeypatch)
+    with pytest.raises(agent.WorkspaceError):
+        agent.sync_project_files(workspace_id, files)
+    assert not (tmp_path / "escape.txt").exists()
