@@ -37,7 +37,19 @@ El proyecto upstream contiene un globo Cesium 3D, capas y fuentes geoespaciales,
 
 La consola tiene botón y panel GOD'S EYE, además de comandos locales para abrir/cerrar el globo. La URL por defecto apunta a `http://localhost:4173/`. Eso solo funciona si el servidor del motor está ejecutándose y accesible desde el mismo dispositivo.
 
-**Para el Acer Chromebook del usuario, aún hace falta un despliegue remoto HTTPS** y configurar `window.JARVIS_CONFIG.godsEyeUrl` con esa URL. No hay un hosting remoto configurado ni una URL pública operativa en este momento. Tampoco se ha probado todavía que la política de seguridad del servidor permita mostrarlo dentro del iframe.
+### Lanzamiento remoto desde GitHub Codespaces
+
+Se añadió `.devcontainer/devcontainer.json` con Node 24.14, instalación automática de dependencias y puerto 4173 privado. El script `.devcontainer/start-codespace.sh` arranca el servidor, copia la interfaz J.A.R.V.I.S a `GOD'S EYE VIEW/public/jarvis/` y sirve ambas aplicaciones desde el mismo origen. Así, al abrir `/jarvis/`, el botón GOD'S EYE carga el globo desde la raíz del mismo servidor y evita depender de localhost en el Chromebook.
+
+Pasos para el usuario:
+1. Abrir el repositorio J.A.R.V.I.S en GitHub y seleccionar la rama `integracion/reutilizacion-proyectos`.
+2. Crear un Codespace desde esa rama usando la configuración del repositorio.
+3. Esperar a que termine `npm ci` y a que el servidor arranque.
+4. Abrir el puerto privado 4173 y navegar a `/jarvis/` para entrar en la consola J.A.R.V.I.S. El globo también estará disponible en la raíz del mismo puerto.
+
+El puerto se configura como **privado**, no público. El uso de Codespaces está sujeto a las cuotas y condiciones vigentes de la cuenta; detener el Codespace cuando no se utilice evita dejarlo consumiendo horas.
+
+Esta configuración está preparada en el repositorio, pero aún no se ha creado ni arrancado un Codespace real desde la cuenta del usuario. No se afirma que el Acer ya lo haya probado.
 
 ## Datos, licencias y privacidad
 
