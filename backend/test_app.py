@@ -345,6 +345,9 @@ class FakeCodeAgentResponse:
 
 
 class FakeCodeAgentClient:
+    def __init__(self, *args, **kwargs):
+        pass
+
     async def __aenter__(self):
         return self
 
