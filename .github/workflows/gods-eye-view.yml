@@ -1,51 +1,82 @@
-name: GOD'S EYE VIEW integration
+name: Vendor GOD'S EYE VIEW into J.A.R.V.I.S.
 
 on:
   push:
     branches: [integracion/reutilizacion-proyectos]
     paths:
       - ".github/workflows/gods-eye-view.yml"
-      - "integraciones/gods-eye-view/**"
       - ".gitmodules"
-  pull_request:
-    branches: [integracion/reutilizacion-proyectos]
-    paths:
-      - ".github/workflows/gods-eye-view.yml"
       - "integraciones/gods-eye-view/**"
-      - ".gitmodules"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  verify-and-build-upstream:
+  vendor-upstream:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout J.A.R.V.I.S and pinned submodules
+      - name: Checkout J.A.R.V.I.S. integration branch
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          ref: integracion/reutilizacion-proyectos
           fetch-depth: 0
+          submodules: false
+          lfs: true
 
-      - name: Set up Node.js supported by upstream
-        uses: actions/setup-node@v4
+      - name: Checkout original GOD'S EYE VIEW source
+        uses: actions/checkout@v4
         with:
-          node-version: "24.14.0"
-          cache: npm
-          cache-dependency-path: integraciones/gods-eye-view/motor/package-lock.json
+          repository: bilawalsidhu/gods-eye-view
+          ref: 3e3e499d7b5a6e40fcae3c4656f2f60838184b59
+          path: ${{ runner.temp }}/gods-eye-view-upstream
+          fetch-depth: 1
+          lfs: true
 
-      - name: Verify pinned upstream checkout and required structure
-        run: node integraciones/gods-eye-view/verify-upstream.mjs
+      - name: Copy the complete upstream repository into J.A.R.V.I.S.
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="${{ runner.temp }}/gods-eye-view-upstream"
+          destination="GOD'S EYE VIEW"
 
-      - name: Install upstream dependencies
-        working-directory: integraciones/gods-eye-view/motor
-        run: npm ci
+          test -f "$source_dir/package.json"
+          test -f "$source_dir/LICENSE"
+          mkdir -p "$destination"
+          rsync -a --delete --exclude='.git' "$source_dir/" "$destination/"
 
-      - name: Run upstream unit tests
-        working-directory: integraciones/gods-eye-view/motor
-        run: npm test
+          # Remove the old Git submodule reference: the source is now vendored
+          # as ordinary files inside this repository.
+          git rm -f --cached integraciones/gods-eye-view/motor 2>/dev/null || true
+          rm -rf integraciones/gods-eye-view/motor
+          rm -f .gitmodules
 
-      - name: Build upstream application
-        working-directory: integraciones/gods-eye-view/motor
-        run: npm run build
+          mkdir -p integraciones/gods-eye-view
+          cat > integraciones/gods-eye-view/UPSTREAM-COMMIT.txt <<'EOF'
+          Upstream: https://github.com/bilawalsidhu/gods-eye-view
+          Pinned commit: 3e3e499d7b5a6e40fcae3c4656f2f60838184b59
+          Vendored directory: GOD'S EYE VIEW/
+          The upstream source files are copied without source-code modifications.
+          See GOD'S EYE VIEW/LICENSE and GOD'S EYE VIEW/DATA_SOURCES.md.
+          EOF
+
+          # GitHub rejects ordinary Git blobs larger than 100 MB. Track any
+          # such upstream assets with Git LFS instead of silently omitting them.
+          if find "$destination" -type f -size +95M -print -quit | grep -q .; then
+            git lfs install
+            while IFS= read -r file; do
+              git lfs track "$file"
+            done < <(find "$destination" -type f -size +95M -print)
+            git add .gitattributes
+          fi
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The vendored copy is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Vendor complete GOD'S EYE VIEW source into J.A.R.V.I.S."
+          git push origin HEAD:integracion/reutilizacion-proyectos
