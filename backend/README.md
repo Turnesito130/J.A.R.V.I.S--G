@@ -88,9 +88,13 @@ JARVIS_GITHUB_TOKEN=TOKEN_GITHUB_PRIVADO
 JARVIS_WORKSPACE_ROOT=./jarvis-workspaces
 ```
 
-Endpoints autenticados: `POST /v1/code/workspaces`, `GET /v1/code/workspaces/{id}/files`, `POST /v1/code/workspaces/{id}/file/read`, `PUT /v1/code/workspaces/{id}/file` y `GET /v1/code/workspaces/{id}/diff`.
+Endpoints autenticados: `POST /v1/code/workspaces`, `GET /v1/code/workspaces/{id}/files`, `POST /v1/code/workspaces/{id}/file/read`, `PUT /v1/code/workspaces/{id}/file` y `GET /v1/code/workspaces/{id}/diff`. Terminal: `GET /v1/code/terminal/capabilities` y `POST /v1/code/workspaces/{id}/terminal` con un identificador de comando permitido.
 
-**Límites de esta fase:** todavía no ejecuta terminal ni pruebas, no hace commits ni push, y no está conectado al chat de Gemini como bucle autónomo. La ejecución de código requiere un sandbox aislado; no se ejecutará código de repositorios arbitrarios directamente en el proceso del backend.
+**Terminal remota inicial:** se añadió una consola con una lista cerrada de comandos (`pwd`, listado, estado/diff Git, versiones de Python/Node/npm, compilación Python, pytest, npm test y npm build). No acepta comandos de shell libres, tuberías ni argumentos arbitrarios. Los comandos que ejecutan código requieren confirmación explícita en cada petición, tienen un límite de 90 segundos y se ejecutan con un entorno reducido dentro del contenedor de GitHub Codespaces. Por seguridad, la API solo los habilita cuando se cumplen ambas condiciones: `CODESPACES=true` y `JARVIS_TERMINAL_ENABLED=true`. La opción permanece desactivada por defecto. No ejecutes repositorios de origen desconocido: los scripts de pruebas/build pueden ejecutar código del proyecto y acceder a la red del contenedor.
+
+El Codespace arranca también la API FastAPI en el puerto privado 8000. En Ajustes de J.A.R.V.I.S, configura la URL reenviada del puerto 8000 y el token privado `JARVIS_API_TOKEN`. Para clonar repositorios públicos no hace falta token GitHub; para privados configura `JARVIS_GITHUB_TOKEN` como secreto del Codespace. Para activar la ejecución limitada, configura expresamente `JARVIS_TERMINAL_ENABLED=true` en los secretos/variables del Codespace y reinícialo. Mantén los puertos privados.
+
+**Límites:** esta consola es remota, no controla la terminal local del Chromebook. Tampoco instala dependencias automáticamente ni realiza commits/push. El bucle autónomo de edición-ejecución-corrección aún no está conectado al chat de Gemini.
 
 ## Correo
 
@@ -101,6 +105,7 @@ El módulo independiente `correo/` implementa borrador, lectura completa en voz 
 - Gemini genera las respuestas abiertas; no se ha probado aún una llamada real con la clave de este usuario. La calidad final depende del modelo, de los límites de la cuenta y de que el servidor esté desplegado.
 - La búsqueda depende de que el backend tenga salida a Internet y de la disponibilidad del proveedor DDGS.
 - El módulo de correo es un flujo de aprobación probado, no una cuenta de correo conectada.
-- Automatización del navegador, ejecución arbitraria de código, control de dispositivos y programación autónoma todavía no están habilitados.
+- La interfaz comprueba capacidades del navegador y enlaza con `chrome://diagnostics`, pero no puede leer los resultados internos de la app Diagnóstico de ChromeOS, controlar hardware, temperaturas, batería ni ajustes del sistema.
+- No hay control remoto del Chromebook ni automatización del sistema operativo.
 - La memoria entre dispositivos requiere que todos usen la misma URL segura del backend.
 - El backend actual usa un token de acceso compartido; antes de un despliegue multiusuario hace falta añadir autenticación e aislamiento por usuario.
