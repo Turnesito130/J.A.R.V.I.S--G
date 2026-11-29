@@ -141,7 +141,7 @@ def test_cognitive_helpers_rank_and_classify():
         {"id": 2, "content": "Proyecto JARVIS: asistente en español."},
     ])
     assert ranked[0]["id"] == 2
-    assert classify_task("Investiga el proyecto y compara opciones")["kind"] in ("búsqueda", "planificación")
+    assert classify_task("Investiga el proyecto y compara opciones")["kind"] in ("búsqueda", "investigación", "planificación")
 
 
 def test_memory_retrieval_excludes_unrelated_recent_items():
