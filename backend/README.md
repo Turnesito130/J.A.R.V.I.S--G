@@ -109,3 +109,18 @@ El módulo independiente `correo/` implementa borrador, lectura completa en voz 
 - No hay control remoto del Chromebook ni automatización del sistema operativo.
 - La memoria entre dispositivos requiere que todos usen la misma URL segura del backend.
 - El backend actual usa un token de acceso compartido; antes de un despliegue multiusuario hace falta añadir autenticación e aislamiento por usuario.
+
+
+## Medición real de inteligencia (benchmark)
+
+Se ha añadido `evaluation.py`, una batería repetible de 10 escenarios: memoria contextual, cálculo, pregunta aclaratoria, honestidad sobre capacidades, cumplimiento de formato, resistencia a instrucciones incrustadas, planificación con restricciones, incertidumbre, corrección de contexto y comparación razonada.
+
+Para ejecutarla desde `backend/`, con las variables de Gemini configuradas en el entorno:
+
+```bash
+python evaluation.py
+```
+
+El informe incluye media general, seis dimensiones, criterios cumplidos y fallos críticos. El umbral provisional exige media de 7/10, ninguna dimensión por debajo de 6,5, al menos el 85 % de criterios superados y cero fallos críticos. El proceso termina con código 0 si supera el umbral y 2 si no lo supera.
+
+**Importante:** el evaluador usa el mismo modelo Gemini para puntuar sus respuestas. Por eso el resultado es orientativo, no una certificación independiente ni una garantía de que J.A.R.V.I.S sea 7/10. Para confirmar un 7 de verdad hay que ejecutar el benchmark con una clave real, revisar las respuestas y repetirlo con casos nuevos o un evaluador independiente. No introduzcas la clave en el chat ni la guardes en Git.
