@@ -130,3 +130,50 @@ def test_initial_project_memories_are_seeded_once(tmp_path, monkeypatch):
     client.delete(f"/v1/memories/{first.json()['memories'][0]['id']}", headers=AUTH)
     second = client.get("/v1/memories", headers=AUTH)
     assert second.json()["count"] == first_count - 1
+
+
+def test_local_brain_fallback_is_honest_and_persistent(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    jarvis.MODEL_BASE_URL = ""
+    jarvis.MODEL_API_KEY = ""
+    jarvis.MODEL_NAME = ""
+    response = client.post("/v1/chat", headers=AUTH, json={
+        "conversation_id": "fallback", "message": "¿Qué puedes hacer?"
+    })
+    assert response.status_code == 200
+    assert response.json()["model"] == "jarvis-local-router-v1"
+    assert "falta conectar un modelo" in response.json()["answer"]
+    history = client.get("/v1/conversations/fallback", headers=AUTH)
+    assert len(history.json()["messages"]) == 2
+
+
+def test_research_endpoint_returns_sources_without_claiming_exhaustiveness(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(jarvis, "search_web", lambda query, limit: [
+        {"title": "Fuente de prueba", "url": "https://example.org", "snippet": "Resumen"}
+    ])
+    response = client.post("/v1/research", headers=AUTH, json={"query": "tema de prueba"})
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+    assert response.json()["results"][0]["url"] == "https://example.org"
+    assert "no una verificación exhaustiva" in response.json()["note"]
+
+
+def test_tool_endpoint_calculates_and_rejects_code_execution(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    result = client.post("/v1/tools/execute", headers=AUTH, json={
+        "name": "calculate", "arguments": {"expression": "(12 + 8) * 3"}
+    })
+    assert result.status_code == 200
+    assert result.json()["result"] == 60
+    blocked = client.post("/v1/tools/execute", headers=AUTH, json={
+        "name": "calculate", "arguments": {"expression": "__import__('os').system('echo unsafe')"}
+    })
+    assert blocked.status_code == 422
+
+
+def test_tools_module_has_bounded_text_count():
+    from tools import run_tool
+    result = run_tool("word_count", {"text": "JARVIS memoria persistente"})
+    assert result["words"] == 3
+    assert result["characters"] == 27
