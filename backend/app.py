@@ -132,6 +132,36 @@ def health():
     }
 
 
+@app.post("/v1/provider/check", dependencies=[Depends(require_token)])
+async def check_provider():
+    """Verify the configured Gemini-compatible endpoint without exposing credentials."""
+    if not (MODEL_BASE_URL and MODEL_API_KEY and MODEL_NAME):
+        raise HTTPException(status_code=503, detail="Configura la clave de Gemini y el modelo en el servidor.")
+    payload = {
+        "model": MODEL_NAME,
+        "messages": [{"role": "user", "content": "Responde únicamente: J.A.R.V.I.S conectado."}],
+        "temperature": 0,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
+            response = await client.post(
+                f"{MODEL_BASE_URL}/chat/completions",
+                json=payload,
+                headers={"Authorization": f"Bearer {MODEL_API_KEY}"},
+            )
+            response.raise_for_status()
+            data = response.json()
+            answer = data["choices"][0]["message"]["content"]
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("Respuesta vacía del proveedor")
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"Gemini devolvió HTTP {exc.response.status_code}. Revisa la clave, el modelo y los límites del proyecto.") from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="No se pudo validar la conexión con Gemini.") from exc
+    provider = "gemini" if "generativelanguage.googleapis.com" in MODEL_BASE_URL else "openai-compatible"
+    return {"ok": True, "provider": provider, "model": MODEL_NAME, "response_received": True}
+
+
 @app.get("/v1/conversations/{conversation_id}", dependencies=[Depends(require_token)])
 def get_conversation(conversation_id: str):
     with db() as conn:
