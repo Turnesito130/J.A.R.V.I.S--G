@@ -272,7 +272,7 @@ async function createProject(description){
   for(const file of plan.files){
    const parts=file.path.split('/');let parent=dir;
    for(const segment of parts.slice(0,-1))parent=await parent.getDirectoryHandle(segment,{create:true});
-   const handle=await parent.getFileHandle(parts.at(-1),{create:true});const writable=await handle.createWritable();
+   const handle=await parent.getFileHandle(parts[parts.length-1],{create:true});const writable=await handle.createWritable();
    await writable.write(file.content);await writable.close();created.push(file.path);
   }
  }catch(e){throw new Error('Se detuvo la escritura tras crear '+created.length+' archivos. Carpeta parcial conservada en '+plan.projectName+'. Motivo: '+e.message)}
@@ -312,7 +312,7 @@ async function directGeminiChat(){
  return answer;
 }
 async function process(raw){const text=String(raw||'').trim();if(!text)return;addMessage('TÚ',text);if(classify(text)==='organize-files'){await organizeStudyFiles();return}
-const projectRequest=text.match(/^(?:jarvis[, ]*)?(?:créame|crea|construye|desarrolla|programa)\s+(?:un proyecto|una aplicación|una app|una web|un programa)\s*(?:de|para|que haga)?\s*(.+)$/i);
+const projectRequest=text.match(/^(?:jarvis[, ]*)?(?:créame|creame|crea|hazme|construye|desarrolla|programa)\s+(?:un proyecto|una aplicación|una app|una web|un programa)\s*(?:de|para|que haga)?\s*(.+)$/i);
 if(projectRequest){try{await createProject(projectRequest[1]);}catch(e){const msg='No he podido crear el proyecto: '+e.message;addMessage('SISTEMA',msg);speak(msg);setState('ERROR');}return}
 if(/^(?:jarvis[, ]*)?(?:diagnostica|revisa|analiza)\s+(?:el )?(?:último )?proyecto/i.test(text)){await diagnoseLastProject();return}const remember=text.match(/^recuerda(?:me)?\s+(.+)$/i);if(remember&&API_BASE&&API_TOKEN){try{await saveLongTermMemory(remember[1]);const answer='Lo he guardado en tu memoria permanente.';addMessage('JARVIS',answer);speak(answer)}catch(e){const answer='No he podido guardar ese recuerdo: '+e.message;addMessage('SISTEMA',answer);speak(answer)}return}const command=handleCommand(text);if(command){addMessage('JARVIS',command);speak(command);return}
 const calc=text.match(/^(?:calcula|cuanto es|cuánto es)\\s+(.+)$/i);
