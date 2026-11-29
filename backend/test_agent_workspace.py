@@ -1,0 +1,61 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import agent_workspace as agent
+
+
+def prepare_workspace(tmp_path, monkeypatch):
+    root = tmp_path / "workspaces"
+    workspace_id = "a" * 32
+    repo = root / workspace_id
+    (repo / ".git").mkdir(parents=True)
+    (repo / "src").mkdir()
+    (repo / "src" / "main.py").write_text("print('hello')", encoding="utf-8")
+    monkeypatch.setattr(agent, "WORKSPACE_ROOT", root)
+    return workspace_id, repo
+
+
+def test_file_listing_and_read(tmp_path, monkeypatch):
+    workspace_id, _ = prepare_workspace(tmp_path, monkeypatch)
+    assert agent.list_files(workspace_id)["files"] == ["src/main.py"]
+    assert agent.read_file(workspace_id, "src/main.py")["content"] == "print('hello')"
+
+
+def test_write_file_and_create_parent(tmp_path, monkeypatch):
+    workspace_id, repo = prepare_workspace(tmp_path, monkeypatch)
+    result = agent.write_file(workspace_id, "src/new/module.py", "x = 2\n")
+    assert result["saved"] is True
+    assert (repo / "src/new/module.py").read_text() == "x = 2\n"
+
+
+@pytest.mark.parametrize("path", ["../outside.txt", "/etc/passwd", ".git/config", ".env", "src/../../secret"])
+def test_blocked_paths(tmp_path, monkeypatch, path):
+    workspace_id, _ = prepare_workspace(tmp_path, monkeypatch)
+    with pytest.raises(agent.WorkspaceError):
+        agent.read_file(workspace_id, path)
+
+
+def test_blocked_symlink(tmp_path, monkeypatch):
+    workspace_id, repo = prepare_workspace(tmp_path, monkeypatch)
+    outside = tmp_path / "secret.txt"
+    outside.write_text("secret")
+    (repo / "leak.txt").symlink_to(outside)
+    with pytest.raises(agent.WorkspaceError):
+        agent.read_file(workspace_id, "leak.txt")
+
+
+def test_workspace_requires_server_github_token(monkeypatch):
+    monkeypatch.setattr(agent, "GITHUB_TOKEN", "")
+    with pytest.raises(agent.WorkspaceError, match="JARVIS_GITHUB_TOKEN"):
+        agent.create_workspace("owner/repo")
+
+
+def test_invalid_repository_name_is_rejected(monkeypatch):
+    monkeypatch.setattr(agent, "GITHUB_TOKEN", "test-token")
+    with pytest.raises(agent.WorkspaceError):
+        agent.create_workspace("../repo")
