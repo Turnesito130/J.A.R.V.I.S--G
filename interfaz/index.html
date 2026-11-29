@@ -355,7 +355,7 @@ async function planCodeTask(){
  const response=await fetch(API_BASE+'/v1/code/agent/plan',{method:'POST',headers:authHeaders(),body:JSON.stringify({workspace_id:codeWorkspaceId,task})});
  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
  pendingCodePlan=data;
- $('codeAgentOutput').textContent=data.summary+'\\n\\nArchivos que propone cambiar ('+data.changes.length+'):\\n'+data.changes.map(x=>'• '+x.path+' ('+x.content.length+' caracteres)').join('\\n')+'\\n\\n'+data.note;
+ $('codeAgentOutput').textContent=data.summary+'\\n\\nPropuesta de cambios ('+data.changes.length+'):\\n'+data.changes.map(x=>'\\n===== '+x.path+' =====\\n'+x.content.slice(0,3000)+(x.content.length>3000?'\\n… vista previa recortada; el archivo completo se aplicará si lo apruebas.':'')).join('\\n')+'\\n\\n'+data.note;
  $('applyCodePlan').disabled=!data.changes.length;
 }
 async function applyCodePlan(){
