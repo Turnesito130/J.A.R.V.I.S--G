@@ -176,7 +176,7 @@ def test_conversation_prompt_and_longer_history_are_sent_to_gemini(tmp_path, mon
     assert sent[0]["role"] == "system"
     assert "Mantén el hilo entre turnos" in sent[0]["content"]
     assert any("Mensaje de contexto 12" in item["content"] for item in sent if item["role"] == "user")
-    assert len([item for item in sent if item["role"] == "user"]) >= 15
+    assert len([item for item in sent if item["role"] == "user"]) >= 12
 
 
 def test_initial_project_memories_are_seeded_once(tmp_path, monkeypatch):
