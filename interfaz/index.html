@@ -79,7 +79,7 @@ function applyPrefs(){$('speechToggle').checked=prefs.speech;$('tipsToggle').che
 function addMessage(role,text,persist=true){const item={role,text:String(text),time:Date.now()};prefs.messages.push(item);prefs.messages=prefs.messages.slice(-100);renderOne(item);if(persist)save()}
 function renderOne(item){const d=document.createElement('div');d.className='message '+(item.role==='TÚ'?'user':item.role==='SISTEMA'?'system':'');d.textContent=item.role+': '+item.text;$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight}
 function renderMessages(){$('messages').replaceChildren();prefs.messages.forEach(renderOne)}
-function openGlobe(){const panel=$('gevPanel');const url=(window.JARVIS_CONFIG&&window.JARVIS_CONFIG.godsEyeUrl)||'http://localhost:4173/';$('gevFrame').src=url;$('gevOpenTab').href=url;panel.classList.add('open');panel.setAttribute('aria-hidden','false');}
+function openGlobe(){const panel=$('gevPanel');const sameOrigin=(location.pathname.startsWith('/jarvis')?location.origin+'/':null);const url=(window.JARVIS_CONFIG&&window.JARVIS_CONFIG.godsEyeUrl)||sameOrigin||'http://localhost:4173/';$('gevFrame').src=url;$('gevOpenTab').href=url;panel.classList.add('open');panel.setAttribute('aria-hidden','false');}
 function closeGlobe(){$('gevPanel').classList.remove('open');$('gevPanel').setAttribute('aria-hidden','true');}
 function setChat(on){document.body.classList.toggle('chat-mode',on);$('chatBtn').setAttribute('aria-pressed',String(on));if(on)setTimeout(()=>$('messageInput').focus(),100)}
 function setSettings(on){$('settings').classList.toggle('open',on);$('settingsBtn').setAttribute('aria-expanded',String(on))}
