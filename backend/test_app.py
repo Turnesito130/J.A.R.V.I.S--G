@@ -431,3 +431,22 @@ def test_complex_chat_runs_a_quality_review_pass(tmp_path, monkeypatch):
     })
     assert response.status_code == 200
     assert CountingClient.calls == 2
+
+
+def test_short_comparison_request_runs_quality_review(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+
+    class CountingClient(FakeAsyncClient):
+        calls = 0
+
+        async def post(self, url, json, headers):
+            type(self).calls += 1
+            return FakeResponse()
+
+    monkeypatch.setattr(jarvis.httpx, "AsyncClient", CountingClient)
+    response = client.post("/v1/chat", headers=AUTH, json={
+        "conversation_id": "short-comparison",
+        "message": "Compara A y B.",
+    })
+    assert response.status_code == 200
+    assert CountingClient.calls == 2
