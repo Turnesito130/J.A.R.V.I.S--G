@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from cognition import classify_task, rank_memories
 from research import search_web
 from tools import run_tool
+from agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
 MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
@@ -118,11 +119,65 @@ class ToolRequest(BaseModel):
     arguments: dict = Field(default_factory=dict)
 
 
+class WorkspaceCreateRequest(BaseModel):
+    repository: str = Field(min_length=3, max_length=205)
+    base_branch: str | None = Field(default=None, max_length=120)
+
+
+class WorkspaceFileRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+
+
+class WorkspaceWriteRequest(WorkspaceFileRequest):
+    content: str = Field(max_length=200000)
+
+
 class ChatResponse(BaseModel):
     conversation_id: str
     answer: str
     model: str
     memory_used: int
+
+
+@app.post("/v1/code/workspaces", dependencies=[Depends(require_token)])
+def code_create_workspace(req: WorkspaceCreateRequest):
+    """Clone a GitHub repository into a private server workspace and create a work branch."""
+    try:
+        return create_workspace(req.repository, req.base_branch)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/v1/code/workspaces/{workspace_id}/files", dependencies=[Depends(require_token)])
+def code_list_files(workspace_id: str):
+    try:
+        return list_files(workspace_id)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/v1/code/workspaces/{workspace_id}/file/read", dependencies=[Depends(require_token)])
+def code_read_file(workspace_id: str, req: WorkspaceFileRequest):
+    try:
+        return read_file(workspace_id, req.path)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.put("/v1/code/workspaces/{workspace_id}/file", dependencies=[Depends(require_token)])
+def code_write_file(workspace_id: str, req: WorkspaceWriteRequest):
+    try:
+        return write_file(workspace_id, req.path, req.content)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/v1/code/workspaces/{workspace_id}/diff", dependencies=[Depends(require_token)])
+def code_get_diff(workspace_id: str):
+    try:
+        return workspace_diff(workspace_id)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/health")
