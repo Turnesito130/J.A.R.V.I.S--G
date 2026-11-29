@@ -61,6 +61,22 @@ def test_health_does_not_expose_provider_secret():
     assert "super-secret-test-value" not in result.text
 
 
+def test_provider_check_calls_gemini_without_exposing_key(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(jarvis.httpx, "AsyncClient", FakeAsyncClient)
+    response = client.post("/v1/provider/check", headers=AUTH)
+    assert response.status_code == 200
+    assert response.json() == {
+        "ok": True,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "response_received": True,
+    }
+    assert FakeAsyncClient.last_url == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    assert FakeAsyncClient.last_headers["Authorization"] == "Bearer gemini-test-key"
+    assert "gemini-test-key" not in response.text
+
+
 def test_private_endpoints_require_authentication(tmp_path, monkeypatch):
     client = setup_env(tmp_path, monkeypatch)
     result = client.get("/v1/memories")
