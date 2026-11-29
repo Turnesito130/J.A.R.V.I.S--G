@@ -176,4 +176,4 @@ def test_tools_module_has_bounded_text_count():
     from tools import run_tool
     result = run_tool("word_count", {"text": "JARVIS memoria persistente"})
     assert result["words"] == 3
-    assert result["characters"] == 27
+    assert result["characters"] == 26
