@@ -20,7 +20,7 @@ fi
 
 FORWARDED_HOST="${CODESPACE_NAME}-4173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
 cd "$GEV_DIR"
-HOST=0.0.0.0 PORT=4173 GEV_ALLOWED_HOSTS="$FORWARDED_HOST" nohup npm run dev -- --host 0.0.0.0 --port 4173 --strictPort > /tmp/gods-eye-view.log 2>&1 < /dev/null &
+HOST=0.0.0.0 PORT=4173 GEV_ALLOWED_HOSTS="$FORWARDED_HOST" GEV_EMBED_FRAME_ANCESTORS="'self'" nohup npm run dev -- --host 0.0.0.0 --port 4173 --strictPort > /tmp/gods-eye-view.log 2>&1 < /dev/null &
 echo $! > /tmp/gods-eye-view.pid
 
 echo "Starting GOD'S EYE VIEW."
