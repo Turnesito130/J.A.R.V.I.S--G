@@ -59,3 +59,17 @@ def test_invalid_repository_name_is_rejected(monkeypatch):
     monkeypatch.setattr(agent, "GITHUB_TOKEN", "test-token")
     with pytest.raises(agent.WorkspaceError):
         agent.create_workspace("../repo")
+
+def test_blocked_symlink_inside_workspace(tmp_path, monkeypatch):
+    workspace_id, repo = prepare_workspace(tmp_path, monkeypatch)
+    target = repo / "src" / "main.py"
+    (repo / "alias.py").symlink_to(target)
+    with pytest.raises(agent.WorkspaceError, match="simbólicos"):
+        agent.read_file(workspace_id, "alias.py")
+
+
+def test_file_size_limit_is_enforced(tmp_path, monkeypatch):
+    workspace_id, repo = prepare_workspace(tmp_path, monkeypatch)
+    (repo / "large.txt").write_text("x" * (agent.MAX_FILE_BYTES + 1))
+    with pytest.raises(agent.WorkspaceError, match="200 KB"):
+        agent.read_file(workspace_id, "large.txt")
