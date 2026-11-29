@@ -79,7 +79,7 @@ El módulo `agent_workspace.py` incorpora la primera capa real de trabajo sobre 
 - Crea una rama local independiente `jarvis/work-...`; no modifica ni publica cambios en la rama original.
 - Lista archivos, lee y modifica archivos de texto y muestra el diff.
 - Bloquea rutas fuera del workspace, enlaces simbólicos, `.git`, archivos de entorno/credenciales y archivos grandes.
-- Requiere `JARVIS_GITHUB_TOKEN` como secreto del servidor para acceder a repositorios.
+- Clona repositorios públicos sin credenciales; para repositorios privados requiere `JARVIS_GITHUB_TOKEN` como secreto del servidor.
 
 Variables adicionales:
 
