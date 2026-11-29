@@ -76,6 +76,6 @@ $('youtubeSearch').addEventListener('click',()=>{try{openYouTubeSearch($('youtub
 $('youtubeQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('youtubeSearch').click()}});
 $('youtubeShorts').addEventListener('click',()=>{try{openYouTubeShorts()}catch(e){$('youtubePlayerStatus').textContent=e.message}});
 $('youtubePlay').addEventListener('click',()=>{try{playYouTubeHere($('youtubeVideoUrl').value)}catch(e){$('youtubePlayerStatus').textContent=e.message}});
-window.JARVIS_BROWSER={open,close,search,matches(text){return /^(?:jarvis[, ]*)?(?:abre|abrir|muestra|muestrame) (?:tu )?(?:navegador|buscador)$|^(?:jarvis[, ]*)?busca(?:r)? (?:en internet )?.+/i.test(String(text||'').trim())}};
+window.JARVIS_BROWSER={open,close,search,openYouTubeSearch,openYouTubeShorts,matches(text){return /^(?:jarvis[, ]*)?(?:abre|abrir|muestra|muestrame) (?:tu )?(?:navegador|buscador|youtube|youtube shorts)$|^(?:jarvis[, ]*)?(?:ver|ponme|abre) (?:youtube )?shorts$|^(?:jarvis[, ]*)?busca(?:r)? (?:en youtube|en internet )?.+/i.test(String(text||'').trim())}};
 renderHistory();
 })();
