@@ -1,37 +1,44 @@
-"""Lightweight, explainable cognition helpers for J.A.R.V.I.S.
-
-These helpers do not pretend to be an LLM: Gemini performs open-ended reasoning.
-They prepare useful context, classify likely intent and retrieve relevant memories.
-"""
+"""Explainable intent routing and relevance-ranked memory retrieval for J.A.R.V.I.S."""
 from __future__ import annotations
 
 import math
 import re
 import unicodedata
+from collections import Counter
 
-STOPWORDS = {
-    "que", "como", "cuando", "donde", "quien", "cual", "cuales", "porque",
-    "para", "por", "con", "sin", "una", "uno", "unos", "unas", "los", "las",
-    "del", "desde", "hasta", "sobre", "entre", "este", "esta", "esto", "ese",
-    "esa", "eso", "aquel", "aquella", "pero", "tambien", "solo", "muy",
-    "más", "mas", "the", "and", "for", "with", "you", "your", "are",
+STOPWORDS = set("""
+a al algo algunas algunos ante bajo bien cada casi como con contra cual cuales cuando
+de del desde donde durante e el ella ellas ellos en entre era es esa esas ese eso esos
+esta estas este esto estos fue ha hacia hasta hay la las le les lo los mas me mi mis
+mucha muchas mucho muchos muy nada ni no nos o os otra otras otro otros para pero poco
+por porque que quien se ser si sin sobre son su sus te tener tiene todo todos tu tus
+un una unas uno unos y ya the and for with you your are
+""".split())
+
+SYNONYMS = {
+    "archivo": "fichero", "archivos": "fichero", "ficheros": "fichero",
+    "recordar": "memoria", "recuerdos": "memoria", "recuerdo": "memoria",
+    "programar": "codigo", "programacion": "codigo", "desarrollar": "codigo",
+    "arreglar": "corregir", "reparar": "corregir", "depurar": "corregir",
+    "buscar": "investigar", "busqueda": "investigar", "investigacion": "investigar",
+    "explicacion": "explicar", "explicame": "explicar",
 }
-
 
 def normalize(value: str) -> str:
     value = unicodedata.normalize("NFD", str(value or "").lower())
     value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
     return re.sub(r"\s+", " ", value).strip()
 
-
 def tokens(value: str) -> list[str]:
     result = []
     for token in re.findall(r"[a-z0-9]{2,}", normalize(value)):
         if token in STOPWORDS:
             continue
-        # Small Spanish morphology/synonym normalization for common inflections.
+        token = SYNONYMS.get(token, token)
         if token.startswith("honest"):
             token = "honestidad"
+        elif len(token) > 6 and token.endswith("mente"):
+            token = token[:-5]
         elif len(token) > 5 and token.endswith("es"):
             token = token[:-2]
         elif len(token) > 4 and token.endswith("s"):
@@ -40,78 +47,67 @@ def tokens(value: str) -> list[str]:
     return result
 
 def rank_memories(query: str, memories: list[dict], limit: int = 8) -> list[dict]:
-    """Rank memories by lexical relevance; never pad with unrelated memories."""
-    query_tokens = tokens(query)
-    if not query_tokens or not memories or limit <= 0:
+    """BM25-style lexical ranking; unrelated memories are never added as filler."""
+    query_terms = Counter(tokens(query))
+    if not query_terms or not memories or limit <= 0:
         return []
-
-    query_set = set(query_tokens)
+    docs = [tokens(item.get("content", "")) for item in memories]
+    avg_len = sum(map(len, docs)) / max(1, len(docs))
+    df = {term: sum(term in set(doc) for doc in docs) for term in query_terms}
     ranked = []
-    total = max(1, len(memories))
-    document_frequency = {
-        token: sum(token in set(tokens(item.get("content", ""))) for item in memories)
-        for token in query_set
-    }
-
-    for index, item in enumerate(memories):
-        content = str(item.get("content", ""))
-        memory_tokens = tokens(content)
-        if not memory_tokens:
+    for index, (item, doc) in enumerate(zip(memories, docs)):
+        if not doc:
             continue
-        memory_set = set(memory_tokens)
-        overlap = query_set & memory_set
-        if not overlap:
-            continue
-        # IDF reduces the weight of generic terms; coverage rewards concise memories.
-        lexical = sum(
-            math.log(1 + total / (1 + document_frequency[token]))
-            for token in overlap
-        )
-        coverage = len(overlap) / max(1, len(query_set))
-        phrase_bonus = 0.25 if normalize(query) in normalize(content) else 0.0
-        score = lexical * (0.65 + 0.35 * coverage) + phrase_bonus
-        ranked.append({**item, "score": round(score, 4), "_index": index})
-
+        counts = Counter(doc)
+        score = 0.0
+        for term, q_count in query_terms.items():
+            frequency = counts[term]
+            if not frequency:
+                continue
+            idf = math.log(1 + (len(docs) - df[term] + 0.5) / (df[term] + 0.5))
+            denominator = frequency + 1.2 * (0.25 + 0.75 * len(doc) / max(1.0, avg_len))
+            score += idf * (frequency * 2.2 / denominator) * min(q_count, 2)
+        coverage = len(set(query_terms) & set(doc)) / max(1, len(query_terms))
+        phrase_bonus = 0.35 if normalize(query) in normalize(item.get("content", "")) else 0
+        score = score * (0.7 + 0.3 * coverage) + phrase_bonus
+        if score > 0:
+            ranked.append({**item, "score": round(score, 4), "_index": index})
     ranked.sort(key=lambda item: (item["score"], item["_index"]), reverse=True)
     result = ranked[:limit]
     for item in result:
         item.pop("_index", None)
     return result
 
+TASK_PATTERNS = [
+    ("programación", r"\b(codigo|programa|javascript|python|html|css|funcion|corregir|error|bug|repositorio|github|app|aplicacion)\b"),
+    ("resolución", r"\b(calcula|resuelve|ecuacion|matematic|operacion|cuanto es)\b"),
+    ("planificación", r"\b(plan|objetivo|organiza|proyecto|prepara|agenda|itinerario|pasos)\b"),
+    ("explicación", r"\b(explica|explicar|que es|como funciona|por que|diferencia|ensename|aclarame)\b"),
+    ("análisis", r"\b(compara|valora|evalua|analiza|ventajas|desventajas|opinion|merece la pena|critica)\b"),
+    ("investigación", r"\b(busca|buscar|investiga|investigar|fuentes|noticias|precio|actualidad|ultimo|ultima|reciente|hoy|ahora mismo)\b"),
+]
 
 def classify_task(query: str) -> dict:
-    """Return a cautious intent estimate; Gemini remains responsible for meaning."""
+    """Conservative routing hint; it never replaces Gemini's semantic understanding."""
     value = normalize(query)
     words = len(value.split())
-
-    patterns = [
-        ("programación", r"\b(codigo|programa|javascript|python|html|css|funcion|depura|error|bug|repositorio|github)\b"),
-        ("resolución", r"\b(calcula|resuelve|ecuacion|matematic|operacion|cuanto es)\b"),
-        ("planificación", r"\b(plan|objetivo|organiza|proyecto|prepara|agenda|itinerario)\b"),
-        ("explicación", r"\b(explica|que es|como funciona|por que|diferencia|ensename|aclarame)\b"),
-        ("análisis", r"\b(compara|valora|evalua|analiza|ventajas|desventajas|opinion|merece la pena)\b"),
-        ("búsqueda", r"\b(busca|buscar|investiga|investigar|fuentes|noticias|precio|actualidad|ultimo|ultima|reciente|hoy|ahora mismo|este ano|en 202[5-9])\b"),
-    ]
-    kind = next((name for name, pattern in patterns if re.search(pattern, value)), "conversación")
-
+    matches = [name for name, pattern in TASK_PATTERNS if re.search(pattern, value)]
+    kind = matches[0] if matches else "conversación"
     explicit_web = bool(re.search(
         r"\b(busca|buscar|investiga|investigar|encuentra fuentes|dame fuentes|"
-        r"consulta internet|mira en internet|que ha pasado hoy|ultimas noticias)\b",
-        value,
-    ))
+        r"consulta internet|mira en internet|ultimas noticias)\b", value))
     freshness = bool(re.search(
         r"\b(actualmente|hoy|ahora mismo|ultimo|ultima|reciente|noticias|precio actual|"
-        r"estado actual|en 202[5-9])\b",
-        value,
-    ))
-    complex_task = words > 24 or bool(re.search(
-        r"paso a paso|compara|disena|programa|investiga|planifica|analiza|"
-        r"resuelve|demuestra|arquitectura|proyecto|varios|completo|profundamente",
-        value,
-    ))
+        r"estado actual|este ano|202[5-9])\b", value))
+    multi_step = bool(re.search(
+        r"paso a paso|por fases|primero.*despues|completo|de principio a fin|"
+        r"varios archivos|varias funciones|arquitectura|planifica|profundamente", value))
+    complex_task = words > 24 or multi_step or len(matches) > 1
     return {
         "kind": kind,
         "complex": complex_task,
         "needs_web": explicit_web or freshness,
         "word_count": words,
+        "matched_intents": matches,
+        "multi_step": multi_step,
     }
