@@ -18,6 +18,8 @@ class FakeResponse:
 
 class FakeAsyncClient:
     last_payload = None
+    last_url = None
+    last_headers = None
 
     def __init__(self, *args, **kwargs):
         pass
@@ -30,15 +32,17 @@ class FakeAsyncClient:
 
     async def post(self, url, json, headers):
         FakeAsyncClient.last_payload = json
+        FakeAsyncClient.last_url = url
+        FakeAsyncClient.last_headers = headers
         return FakeResponse()
 
 
 def setup_env(tmp_path, monkeypatch):
     jarvis.DB_PATH = str(tmp_path / "jarvis-test.sqlite3")
     jarvis.API_TOKEN = "test-token"
-    jarvis.MODEL_BASE_URL = "https://provider.invalid/v1"
-    jarvis.MODEL_API_KEY = "provider-test-key"
-    jarvis.MODEL_NAME = "test-model"
+    jarvis.MODEL_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+    jarvis.MODEL_API_KEY = "gemini-test-key"
+    jarvis.MODEL_NAME = "gemini-3.8-flash"
     return TestClient(jarvis.app)
 
 
@@ -46,12 +50,14 @@ AUTH = {"Authorization": "Bearer test-token"}
 
 
 def test_health_does_not_expose_provider_secret():
-    jarvis.MODEL_BASE_URL = "https://provider.invalid/v1"
+    jarvis.MODEL_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
     jarvis.MODEL_API_KEY = "super-secret-test-value"
-    jarvis.MODEL_NAME = "test-model"
+    jarvis.MODEL_NAME = "gemini-3.8-flash"
     result = TestClient(jarvis.app).get("/health")
     assert result.status_code == 200
     assert result.json()["model_configured"] is True
+    assert result.json()["model_provider"] == "gemini"
+    assert result.json()["model_name"] == "gemini-3.8-flash"
     assert "super-secret-test-value" not in result.text
 
 
@@ -72,6 +78,9 @@ def test_chat_uses_history_and_persists(tmp_path, monkeypatch):
     )
     assert first.status_code == 200
     assert first.json()["answer"] == "Respuesta de prueba de JARVIS."
+    assert FakeAsyncClient.last_url == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    assert FakeAsyncClient.last_headers["Authorization"] == "Bearer gemini-test-key"
+    assert FakeAsyncClient.last_payload["model"] == "gemini-3.8-flash"
 
     second = client.post(
         "/v1/chat",
