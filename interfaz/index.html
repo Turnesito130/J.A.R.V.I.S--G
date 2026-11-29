@@ -86,6 +86,11 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <div class="composer"><input id="workspaceRepo" placeholder="usuario/repositorio" aria-label="Repositorio GitHub"></div>
 <div class="composer"><button id="createWorkspace" type="button">CREAR ESPACIO DE TRABAJO</button></div>
 <div class="small" id="workspaceStatus" aria-live="polite">Ningún espacio de trabajo conectado.</div>
+<div class="setting"><strong>AGENTE DE PROGRAMACIÓN GEMINI</strong></div>
+<div class="small">Describe una tarea para el repositorio conectado. JARVIS leerá archivos del workspace y preparará cambios. No escribirá nada hasta que revises el plan y lo apruebes.</div>
+<textarea id="codeAgentTask" rows="3" placeholder="Ejemplo: añade una página de inicio responsive y actualiza el README…"></textarea>
+<div class="composer"><button id="planCodeTask" type="button">ANALIZAR Y PROPONER CAMBIOS</button><button id="applyCodePlan" type="button" disabled>APROBAR Y APLICAR</button></div>
+<pre id="codeAgentOutput" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#020b12;padding:9px;border:1px solid #286276">Necesitas conectar un workspace y configurar Gemini en el backend.</pre>
 <div class="setting"><label for="terminalCommand">Comando permitido</label><select id="terminalCommand">
 <option value="pwd">pwd · ubicación</option><option value="list">list · archivos</option><option value="git_status">git status</option><option value="git_diff_stat">git diff --stat</option><option value="python_version">python --version</option><option value="node_version">node --version</option><option value="npm_version">npm --version</option><option value="python_compile">python compileall</option><option value="pytest">pytest</option><option value="npm_test">npm test</option><option value="npm_build">npm run build</option></select></div>
 <label class="setting">Confirmo ejecutar código del proyecto (para pruebas/compilación) <input id="terminalConfirm" type="checkbox"></label>
@@ -132,6 +137,7 @@ let studyFolderHandle=null;
 let projectRootHandle=null;
 let lastGeneratedProject=null;
 let codeWorkspaceId=localStorage.getItem('jarvis-g.workspaceId')||'';
+let pendingCodePlan=null;
 const authHeaders=()=>({'Content-Type':'application/json','Authorization':'Bearer '+API_TOKEN});
 let conversationId=localStorage.getItem('jarvis-g.conversation')||('jarvis-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)));
 try{localStorage.setItem('jarvis-g.conversation',conversationId)}catch(e){}
@@ -341,6 +347,25 @@ async function createCodeWorkspace(){
  $('workspaceStatus').textContent='Conectado: '+data.repository+' · rama '+data.work_branch+' · ID '+codeWorkspaceId;
  $('terminalOutput').textContent='Espacio de trabajo creado. La rama original no se modifica.';
 }
+async function planCodeTask(){
+ if(!API_BASE||!API_TOKEN)throw new Error('Configura el servidor privado en Ajustes.');
+ if(!codeWorkspaceId)throw new Error('Crea primero un espacio de trabajo GitHub.');
+ const task=$('codeAgentTask').value.trim();if(task.length<5)throw new Error('Describe una tarea de al menos cinco caracteres.');
+ $('codeAgentOutput').textContent='Gemini está leyendo el workspace y preparando una propuesta…';$('applyCodePlan').disabled=true;pendingCodePlan=null;
+ const response=await fetch(API_BASE+'/v1/code/agent/plan',{method:'POST',headers:authHeaders(),body:JSON.stringify({workspace_id:codeWorkspaceId,task})});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
+ pendingCodePlan=data;
+ $('codeAgentOutput').textContent=data.summary+'\\n\\nArchivos que propone cambiar ('+data.changes.length+'):\\n'+data.changes.map(x=>'• '+x.path+' ('+x.content.length+' caracteres)').join('\\n')+'\\n\\n'+data.note;
+ $('applyCodePlan').disabled=!data.changes.length;
+}
+async function applyCodePlan(){
+ if(!pendingCodePlan||!pendingCodePlan.changes.length)throw new Error('No hay un plan pendiente.');
+ if(!window.confirm('¿Apruebas escribir '+pendingCodePlan.changes.length+' archivos en la rama aislada del workspace? No se hará commit ni push.'))return;
+ const response=await fetch(API_BASE+'/v1/code/agent/apply',{method:'POST',headers:authHeaders(),body:JSON.stringify({workspace_id:codeWorkspaceId,files:pendingCodePlan.changes,approved:true})});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
+ $('codeAgentOutput').textContent='Cambios aplicados: '+data.synced+' archivos.\\n'+data.files.join('\\n')+'\\n\\n'+data.note;
+ $('applyCodePlan').disabled=true;pendingCodePlan=null;
+}
 async function syncLastProjectToWorkspace(){
  if(!API_BASE||!API_TOKEN)throw new Error('Configura primero la URL y el token del servidor privado.');
  if(!codeWorkspaceId)throw new Error('Crea primero un espacio de trabajo remoto desde tu repositorio.');
@@ -500,6 +525,8 @@ $('diagnoseProject').addEventListener('click',diagnoseLastProject);
 $('createWorkspace').addEventListener('click',async()=>{try{await createCodeWorkspace()}catch(e){$('workspaceStatus').textContent='No conectado: '+e.message}});
 $('runTerminal').addEventListener('click',async()=>{try{await runRemoteTerminal()}catch(e){$('terminalOutput').textContent='Error: '+e.message}});
 $('syncProjectToWorkspace').addEventListener('click',async()=>{try{await syncLastProjectToWorkspace()}catch(e){$('workspaceStatus').textContent='Error de sincronización: '+e.message}});
+$('planCodeTask').addEventListener('click',async()=>{try{await planCodeTask()}catch(e){$('codeAgentOutput').textContent='Error: '+e.message}});
+$('applyCodePlan').addEventListener('click',async()=>{try{await applyCodePlan()}catch(e){$('codeAgentOutput').textContent='Error: '+e.message}});
 $('runDeviceDiagnostics').addEventListener('click',runBrowserDiagnostics);
 $('bleConnect').addEventListener('click',async()=>{try{await connectBleDevice()}catch(e){$('bleStatus').textContent='Bluetooth: '+e.message}});
 $('bleDisconnect').addEventListener('click',disconnectBleDevice);
