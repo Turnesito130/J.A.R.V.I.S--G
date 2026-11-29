@@ -65,7 +65,7 @@ Todas las rutas salvo `/health` requieren `Authorization: Bearer <JARVIS_API_TOK
 
 ## Memoria y cognición
 
-`cognition.py` clasifica intenciones de forma orientativa, detecta cuándo conviene consultar información actual y recupera hasta 8 recuerdos mediante relevancia léxica ponderada. No rellena el contexto con recuerdos no relacionados. El backend conserva hasta 30 mensajes recientes por conversación y limita el tamaño de cada mensaje antes de enviarlo a Gemini. SQLite conserva hasta 500 recuerdos. La exportación de memoria del navegador de Karen (`app: E.D.-2`, `format: 1`) se puede importar desde los ajustes de J.A.R.V.I.S. El proyecto inicializa una sola vez los principios acordados para J.A.R.V.I.S.
+`cognition.py` clasifica intenciones (programación, resolución, planificación, explicación, análisis e investigación), detecta peticiones actuales y tareas de varios pasos, normaliza acentos y sinónimos y recupera hasta 8 recuerdos con puntuación BM25. No rellena el contexto con recuerdos no relacionados; los turnos anteriores solo amplían la consulta cuando el mensaje parece un seguimiento breve. El backend conserva hasta 30 mensajes recientes por conversación y limita el tamaño de cada mensaje antes de enviarlo a Gemini. Para tareas complejas, Gemini recibe una segunda pasada de revisión de cobertura, coherencia, cálculos y afirmaciones no respaldadas; si la revisión falla, se conserva la primera respuesta. Esta revisión añade una llamada y puede aumentar latencia y consumo. SQLite conserva hasta 500 recuerdos. La exportación de memoria del navegador de Karen (`app: E.D.-2`, `format: 1`) se puede importar desde los ajustes de J.A.R.V.I.S. El proyecto inicializa una sola vez los principios acordados para J.A.R.V.I.S.
 
 ## Herramientas seguras
 
