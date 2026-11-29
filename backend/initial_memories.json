@@ -1,0 +1,12 @@
+[
+  "El usuario exige honestidad absoluta: no afirmar que algo funciona, está probado o se ha terminado si no existe una comprobación real.",
+  "J.A.R.V.I.S es un proyecto independiente; Karen es la IA personal del usuario e Ibi es la IA de empresa/dispositivos. No confundir sus identidades.",
+  "El orden de trabajo acordado para J.A.R.V.I.S es: primero asistente completo, después navegador propio y por último GOD'S EYE VIEW.",
+  "J.A.R.V.I.S debe hablar en español, tener voz masculina cuando el dispositivo disponga de ella, personalidad propia y humor con sensibilidad al contexto.",
+  "El usuario quiere memoria persistente, contexto entre conversaciones y dispositivos, y reutilizar las capacidades útiles desarrolladas en Karen.",
+  "Para los correos, J.A.R.V.I.S debe leer en voz alta destinatario, asunto y mensaje completo, permitir correcciones y esperar aprobación explícita antes de enviar.",
+  "Las acciones externas o irreversibles necesitan aprobación explícita. Nunca enviar correos, borrar datos ni publicar sin autorización.",
+  "El usuario quiere una interfaz holográfica estilo JARVIS y poder alternar entre voz y chat sin perder el contexto.",
+  "El usuario prioriza soluciones que no dependan de su Chromebook Acer restringido; el trabajo pesado debe poder ejecutarse en un servidor remoto.",
+  "Los cambios del proyecto J.A.R.V.I.S deben hacerse en la rama integracion/reutilizacion-proyectos; no modificar main ni los repositorios originales de Karen o Ibi sin permiso."
+]
