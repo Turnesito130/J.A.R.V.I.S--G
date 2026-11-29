@@ -98,3 +98,10 @@ El workflow `.github/workflows/gods-eye-view.yml` se actualizó para volver a co
 El botón/panel de la interfaz sigue apuntando por defecto a `http://localhost:4173/`. La carpeta del motor ya está dentro del repo, pero el servidor no se inicia por estar copiado. Para usarlo desde el Acer Chromebook hace falta desplegar el motor en HTTPS remoto, configurar `window.JARVIS_CONFIG.godsEyeUrl`, validar que el iframe esté permitido y conectar comandos de voz con acciones reales del globo.
 
 La licencia MIT del código se conserva. Los datasets y proveedores externos mantienen términos independientes; revisar `GOD'S EYE VIEW/DATA_SOURCES.md` y `GOD'S EYE VIEW/THIRD_PARTY_NOTICES.md` antes de distribuir o usar comercialmente.
+
+
+## Lanzamiento en la nube para Chromebook
+
+Se añadió `.devcontainer/devcontainer.json` con Node 24.14, instalación automática de dependencias y puerto 4173 privado para GitHub Codespaces. `.devcontainer/start-codespace.sh` copia la interfaz actual de J.A.R.V.I.S a `GOD'S EYE VIEW/public/jarvis/` y arranca el servidor Vite del motor. Se ajustó `interfaz/index.html` para que, al abrirse en la ruta `/jarvis/`, el panel cargue el globo desde la raíz del mismo origen.
+
+Esto evita instalar Node/Linux en el Acer: el trabajo pesado se ejecuta en Codespaces. **Aún hay que crear y arrancar el Codespace desde la cuenta de GitHub, abrir el puerto privado 4173 y comprobar la experiencia real en el navegador.** El consumo está sujeto a las cuotas de Codespaces; detenerlo al terminar.
