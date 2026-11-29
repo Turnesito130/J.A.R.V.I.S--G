@@ -17,3 +17,7 @@ while (true) {
 }
 if (!checked) throw new Error("No se encontró el script principal de la interfaz.");
 process.stdout.write(`Interfaz J.A.R.V.I.S: ${checked} script(s), sintaxis JavaScript correcta.\\n`);
+
+const browserScript = readFileSync(new URL("./browser.js", import.meta.url), "utf8");
+new Function(browserScript);
+process.stdout.write("Navegador web integrado: sintaxis JavaScript correcta.\\n");
