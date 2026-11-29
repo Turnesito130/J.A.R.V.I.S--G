@@ -521,7 +521,7 @@ async function directGeminiChat(){
  if(!complex)return answer;
  try{
   return await request({
-   systemInstruction:{parts:[{text:'Eres el revisor de calidad de J.A.R.V.I.S. Revisa la respuesta propuesta frente a la petición y al historial. Comprueba que responde al objetivo real, cubre cada requisito, mantiene el contexto, distingue hechos de hipótesis y no contiene omisiones, contradicciones, cálculos erróneos ni afirmaciones no respaldadas. Comprueba también que no prometa acciones que no se han ejecutado. Devuelve una versión final mejorada en español. No inventes datos ni fuentes, no añadas pasos no solicitados y no reveles razonamiento privado. Si la respuesta ya es correcta y completa, devuélvela sin cambios.'}]},
+   systemInstruction:{parts:[{text:'Eres el revisor de calidad de J.A.R.V.I.S. Revisa la respuesta propuesta frente a la petición y al historial. Identifica cada requisito explícito y verifica que esté cubierto. Comprueba referencias, contexto, hechos frente a hipótesis, omisiones, contradicciones, cálculos, fechas y unidades. Conserva lo correcto y cambia solo lo necesario. Si falta un dato esencial, pregunta una sola cosa. No inventes fuentes ni resultados y no prometas acciones que no se hayan ejecutado. Devuelve una respuesta final natural en español y proporcionada a la petición. No inventes datos ni fuentes, no añadas pasos no solicitados y no reveles razonamiento privado. Si la respuesta ya es correcta y completa, devuélvela sin cambios.'}]},
    contents:[...contents,{role:'user',parts:[{text:'Revisa esta respuesta. Petición más reciente: '+prompt+'\\n\\nRespuesta propuesta:\\n'+answer}]}],
    generationConfig:{temperature:0.15,maxOutputTokens:4096}
   });
