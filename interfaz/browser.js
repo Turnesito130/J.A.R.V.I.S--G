@@ -28,8 +28,7 @@ function renderHistory(){
 }
 function openUrl(url,title){
  const safe=safeUrl(url);if(!safe)throw new Error('Solo puedo abrir direcciones web HTTP o HTTPS.');
- const tab=window.open(safe,'_blank','noopener,noreferrer');
- if(!tab)throw new Error('El navegador ha bloqueado la pestaña emergente. Permite ventanas para J.A.R.V.I.S.');
+ window.open(safe,'_blank','noopener,noreferrer');
  addHistory(title||new URL(safe).hostname,safe);
 }
 async function search(query){
