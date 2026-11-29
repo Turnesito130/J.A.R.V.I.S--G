@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from cognition import classify_task, rank_memories
 from research import search_web
 from tools import run_tool
-from agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff
+from agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
 MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
@@ -132,6 +132,11 @@ class WorkspaceWriteRequest(WorkspaceFileRequest):
     content: str = Field(max_length=200000)
 
 
+class TerminalRequest(BaseModel):
+    command: str = Field(min_length=1, max_length=40)
+    confirm_execution: bool = False
+
+
 class ChatResponse(BaseModel):
     conversation_id: str
     answer: str
@@ -168,6 +173,25 @@ def code_read_file(workspace_id: str, req: WorkspaceFileRequest):
 def code_write_file(workspace_id: str, req: WorkspaceWriteRequest):
     try:
         return write_file(workspace_id, req.path, req.content)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/v1/code/terminal/capabilities", dependencies=[Depends(require_token)])
+def code_terminal_capabilities():
+    return {
+        "available": os.getenv("CODESPACES", "").lower() == "true"
+                    and os.getenv("JARVIS_TERMINAL_ENABLED", "").lower() == "true",
+        "commands": sorted(TERMINAL_COMMANDS),
+        "code_execution_requires_confirmation": True,
+        "mode": "allowlisted-codespaces-container",
+    }
+
+
+@app.post("/v1/code/workspaces/{workspace_id}/terminal", dependencies=[Depends(require_token)])
+def code_terminal(workspace_id: str, req: TerminalRequest):
+    try:
+        return run_terminal_command(workspace_id, req.command, req.confirm_execution)
     except WorkspaceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
