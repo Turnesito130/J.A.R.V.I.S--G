@@ -29,7 +29,7 @@ jobs:
         with:
           repository: bilawalsidhu/gods-eye-view
           ref: 3e3e499d7b5a6e40fcae3c4656f2f60838184b59
-          path: ${{ runner.temp }}/gods-eye-view-upstream
+          path: .tmp-gods-eye-view-upstream
           fetch-depth: 1
           lfs: true
 
@@ -37,13 +37,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source_dir="${{ runner.temp }}/gods-eye-view-upstream"
+          source_dir=".tmp-gods-eye-view-upstream"
           destination="GOD'S EYE VIEW"
 
           test -f "$source_dir/package.json"
           test -f "$source_dir/LICENSE"
           mkdir -p "$destination"
           rsync -a --delete --exclude='.git' "$source_dir/" "$destination/"
+          rm -rf "$source_dir"
 
           # Remove the old Git submodule reference: the source is now vendored
           # as ordinary files inside this repository.
