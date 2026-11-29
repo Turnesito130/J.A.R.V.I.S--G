@@ -13,6 +13,7 @@ on:
     paths:
       - "backend/**"
       - "interfaz/**"
+      - "correo/**"
       - ".github/workflows/jarvis-backend.yml"
 
 jobs:
