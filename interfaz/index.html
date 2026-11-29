@@ -78,7 +78,8 @@ let prefs={...defaults},recognition=null,active=false,stream=null,audioCtx=null,
 let API_BASE=String((window.JARVIS_CONFIG&&window.JARVIS_CONFIG.apiBaseUrl)||localStorage.getItem('jarvis-g.apiBaseUrl')||'').replace(/\/$/,'');
 let API_TOKEN=String(localStorage.getItem('jarvis-g.apiToken')||'');
 const authHeaders=()=>({'Content-Type':'application/json','Authorization':'Bearer '+API_TOKEN});
-let conversationId=localStorage.getItem('jarvis-g.conversation')||('jarvis-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)));\ntry{localStorage.setItem('jarvis-g.conversation',conversationId)}catch(e){}
+let conversationId=localStorage.getItem('jarvis-g.conversation')||('jarvis-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)));
+try{localStorage.setItem('jarvis-g.conversation',conversationId)}catch(e){}
 const normalise=s=>String(s||'').toLocaleLowerCase('es-ES').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 function notify(text){const el=$('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400)}
 function setState(text,online=false){$('state').textContent=text;$('connection').textContent=API_BASE?(online?'IA REMOTA · CONECTADA':'IA REMOTA · LISTA'):(online?'MICRÓFONO ACTIVO · LOCAL':'MODO LOCAL · IA NO CONECTADA');$('statusDot').classList.toggle('online',online||!!API_BASE)}
