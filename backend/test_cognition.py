@@ -88,3 +88,44 @@ def test_task_classifier_marks_comparison_and_planning_as_complex():
     assert result["kind"] == "planificación"
     assert result["complex"] is True
     assert "análisis" in result["matched_intents"]
+
+
+def test_short_but_deep_requests_trigger_quality_review():
+    prompts = [
+        "Compara A y B.",
+        "Diseña una arquitectura.",
+        "Analiza este error.",
+        "Planifica el proyecto.",
+        "Resuelve este problema.",
+        "Optimiza esta función.",
+    ]
+    assert all(classify_task(prompt)["complex"] for prompt in prompts)
+
+
+def test_web_intent_understands_natural_research_verbs():
+    prompts = [
+        "Averigua cuál es el precio actual.",
+        "Consulta las últimas noticias.",
+        "Encuentra fuentes sobre energía solar.",
+        "Localiza información vigente sobre el tema.",
+    ]
+    assert all(classify_task(prompt)["needs_web"] for prompt in prompts)
+
+
+def test_explanation_does_not_trigger_web_search_by_accident():
+    result = classify_task("Explícame cómo funciona un buscador web.")
+    assert result["needs_web"] is False
+    assert result["kind"] == "explicación"
+
+
+def test_programming_intent_is_not_hidden_by_generic_project_word():
+    result = classify_task("Construye una aplicación sencilla.")
+    assert result["kind"] == "programación"
+
+
+def test_depth_and_freshness_flags_are_independent():
+    deep = classify_task("Explica con detalle cómo funciona la memoria.")
+    current = classify_task("¿Cuál es el estado actual del proyecto?")
+    assert deep["complex"] is True
+    assert deep["needs_web"] is False
+    assert current["needs_web"] is True
