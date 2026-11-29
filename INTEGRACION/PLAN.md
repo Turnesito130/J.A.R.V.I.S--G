@@ -87,3 +87,14 @@ Se añadió el proyecto oficial como submódulo Git en `integraciones/gods-eye-v
 La guía `integraciones/gods-eye-view/README.md` contiene inventario inicial, instrucciones de checkout, requisitos, restricciones de licencias/datos y lista de validación pendiente. El código upstream declara MIT para el software, pero explícitamente excluye de esa licencia datos de terceros; hay conjuntos no comerciales y proveedores con términos/cuotas propios. Deben revisarse antes de distribuir/desplegar.
 
 **No probado aún:** checkout del submódulo, instalación de dependencias, doctor, suites de test, build, despliegue HTTPS, embedding, integración de voz, MCP y paridad funcional. El botón/panel anterior no equivale a motor operativo. No marcar el objetivo como completado hasta cerrar la matriz de pruebas.
+
+
+## Actualización 2026-11-29 — GOD'S EYE VIEW copiado físicamente
+
+Esta actualización sustituye las notas anteriores que describían el motor como submódulo. El proyecto upstream está copiado como archivos normales dentro de `GOD'S EYE VIEW/` en la rama `integracion/reutilizacion-proyectos`. Se verificaron en GitHub archivos fuente y de ejecución como `package.json`, `package-lock.json`, `LICENSE`, `index.html`, `vite.config.js`, `src/app/application.js` y `server/standalone/key-setup.js`. También se verificó que `.gitmodules` ya no existe en esta rama.
+
+El workflow `.github/workflows/gods-eye-view.yml` se actualizó para volver a copiar el commit upstream fijado y ejecutar `npm ci`, `npm test` y `npm run build` con Node 24.14 antes de guardar la copia. **Los pasos están configurados, pero no se afirma que la ejecución haya terminado correctamente hasta consultar el resultado de GitHub Actions.**
+
+El botón/panel de la interfaz sigue apuntando por defecto a `http://localhost:4173/`. La carpeta del motor ya está dentro del repo, pero el servidor no se inicia por estar copiado. Para usarlo desde el Acer Chromebook hace falta desplegar el motor en HTTPS remoto, configurar `window.JARVIS_CONFIG.godsEyeUrl`, validar que el iframe esté permitido y conectar comandos de voz con acciones reales del globo.
+
+La licencia MIT del código se conserva. Los datasets y proveedores externos mantienen términos independientes; revisar `GOD'S EYE VIEW/DATA_SOURCES.md` y `GOD'S EYE VIEW/THIRD_PARTY_NOTICES.md` antes de distribuir o usar comercialmente.
