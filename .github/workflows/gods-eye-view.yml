@@ -8,6 +8,8 @@ on:
       - ".gitmodules"
       - "integraciones/gods-eye-view/**"
       - "GOD'S EYE VIEW/**"
+      - ".devcontainer/**"
+      - "interfaz/index.html"
   workflow_dispatch:
 
 permissions:
