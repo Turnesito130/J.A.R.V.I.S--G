@@ -50,7 +50,7 @@ Todas las rutas salvo `/health` requieren `Authorization: Bearer <JARVIS_API_TOK
 
 ## Memoria y cognición
 
-`cognition.py` adapta la clasificación de tareas y el ranking léxico de recuerdos de Karen. Se inyectan hasta 8 recuerdos relevantes por turno. SQLite conserva hasta 500 recuerdos. La exportación de memoria del navegador de Karen (`app: E.D.-2`, `format: 1`) se puede importar desde los ajustes de J.A.R.V.I.S. El proyecto inicializa una sola vez los principios acordados para J.A.R.V.I.S.
+`cognition.py` clasifica intenciones de forma orientativa, detecta cuándo conviene consultar información actual y recupera hasta 8 recuerdos mediante relevancia léxica ponderada. No rellena el contexto con recuerdos no relacionados. El backend conserva hasta 30 mensajes recientes por conversación y limita el tamaño de cada mensaje antes de enviarlo a Gemini. SQLite conserva hasta 500 recuerdos. La exportación de memoria del navegador de Karen (`app: E.D.-2`, `format: 1`) se puede importar desde los ajustes de J.A.R.V.I.S. El proyecto inicializa una sola vez los principios acordados para J.A.R.V.I.S.
 
 ## Herramientas seguras
 
@@ -62,7 +62,7 @@ El módulo independiente `correo/` implementa borrador, lectura completa en voz 
 
 ## Límites honestos
 
-- Gemini genera las respuestas abiertas; no se ha probado aún una llamada real con la clave de este usuario.
+- Gemini genera las respuestas abiertas; no se ha probado aún una llamada real con la clave de este usuario. La calidad final depende del modelo, de los límites de la cuenta y de que el servidor esté desplegado.
 - La búsqueda depende de que el backend tenga salida a Internet y de la disponibilidad del proveedor DDGS.
 - El módulo de correo es un flujo de aprobación probado, no una cuenta de correo conectada.
 - Automatización del navegador, ejecución arbitraria de código, control de dispositivos y programación autónoma todavía no están habilitados.
