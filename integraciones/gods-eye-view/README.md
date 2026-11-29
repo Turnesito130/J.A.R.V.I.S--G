@@ -1,79 +1,60 @@
-# GOD'S EYE VIEW — integración completa en J.A.R.V.I.S-G
+# GOD'S EYE VIEW — motor incorporado en J.A.R.V.I.S-G
 
-## Fuente oficial fijada
+## Código original incorporado
 
-- Repositorio: https://github.com/bilawalsidhu/gods-eye-view
+- Proyecto oficial: https://github.com/bilawalsidhu/gods-eye-view
 - Commit upstream fijado: `3e3e499d7b5a6e40fcae3c4656f2f60838184b59`
-- Integración: submódulo Git en `integraciones/gods-eye-view/motor`
-- Licencia del código upstream: MIT. Conservar `LICENSE`, `THIRD_PARTY_NOTICES.md` y avisos. Los datos/recursos de terceros tienen condiciones separadas y NO quedan cubiertos automáticamente por MIT.
+- Carpeta dentro de J.A.R.V.I.S: `GOD'S EYE VIEW/`
+- Licencia del código upstream: MIT. Se conserva el archivo `GOD'S EYE VIEW/LICENSE`.
+- El código está copiado como archivos normales en esta rama; ya no se usa un submódulo Git.
 
-## Por qué se usa un submódulo
+Se han verificado en GitHub archivos reales del motor, entre ellos `package.json`, `package-lock.json`, `LICENSE`, `README.md`, `index.html`, `vite.config.js`, `src/app/application.js` y `server/standalone/key-setup.js`. Esto confirma que no se ha añadido solo un enlace o una maqueta.
 
-El repositorio upstream tiene miles de archivos y numerosos recursos binarios/datasets. El submódulo fija una versión exacta del proyecto original, evita una copia incompleta o alterada y permite actualizarlo explícitamente cuando se audite una nueva versión. El código íntegro se obtiene al clonar J.A.R.V.I.S con:
+## Instalación, pruebas y compilación
+
+El upstream declara Node.js `>=24.14.0 <25` o `>=26 <27`. La automatización de esta rama prepara Node 24.14, ejecuta `npm ci`, `npm test` y `npm run build` dentro de `GOD'S EYE VIEW/` antes de guardar una nueva copia.
+
+La existencia de esos pasos en el workflow no demuestra por sí sola que hayan terminado correctamente. El resultado debe verificarse en la ejecución de GitHub Actions.
+
+Para ejecutar manualmente en un equipo compatible:
 
 ```bash
-git clone --recurse-submodules https://github.com/Turnesito130/J.A.R.V.I.S--G.git
-cd J.A.R.V.I.S--G
-git submodule update --init --recursive
+cd "GOD'S EYE VIEW"
+npm ci
+npm run doctor
+npm test
+npm run build
+npm run dev
 ```
 
-Si ya se clonó sin submódulos:
+El servidor de desarrollo upstream usa el puerto 4173 según su configuración/documentación actual.
 
-```bash
-git submodule update --init --recursive
-```
+## Funciones del motor que deben preservarse y verificarse
 
-Esto es una referencia versionada al repositorio completo, no una copia independiente de todos sus blobs dentro del historial de J.A.R.V.I.S. No se debe afirmar que el motor se ha ejecutado ni desplegado por el hecho de añadir el submódulo.
+El proyecto upstream contiene un globo Cesium 3D, capas y fuentes geoespaciales, datos de vuelos/barcos/satélites y otros eventos, terreno e imágenes, búsqueda y navegación, vistas cockpit/HUD, seguimiento, escenas, herramientas de voz, proveedores de datos, servidor/MCP, ajustes, documentación y pruebas. El inventario funcional definitivo debe cotejarse con los catálogos y pruebas del commit fijado; no se considera completa una función solo porque aparezca en el README promocional.
 
-## Inventario funcional a preservar
+## Integración en la interfaz de J.A.R.V.I.S
 
-El README upstream y su catálogo describen, entre otras, estas áreas que deben auditarse una por una:
-- Globo 3D, terreno, mapas/imagery, navegación, búsqueda geográfica y compartir/restaurar vistas.
-- Capas de vuelos civiles y militares, flotas/modelos 3D, barcos, satélites, GNSS, lanzamientos y contactos cercanos.
-- Terremotos, incendios, meteorología, calidad del aire, imágenes recientes, tráfico, transporte público, bicicletas, rutas, infraestructura, cables submarinos y cámaras públicas.
-- Radio/SDR, modo cabina, seguimiento, trails, HUD, estilos de sensor (CRT/NVG/FLIR/Noir), overlays y detección visual.
-- Voz y consultas del globo, anotaciones/whiteboard, rutas y polígonos, Director Mode, escenas, tours, importación/exportación y enlaces compartibles.
-- Servidor de proveedores, cachés, configuración de claves, MCP, herramientas para agentes, pruebas, documentación, internacionalización y recursos.
+La consola tiene botón y panel GOD'S EYE, además de comandos locales para abrir/cerrar el globo. La URL por defecto apunta a `http://localhost:4173/`. Eso solo funciona si el servidor del motor está ejecutándose y accesible desde el mismo dispositivo.
 
-La lista es un punto de partida; el inventario definitivo debe generarse desde el catálogo real de capas, acciones, comandos, paneles, rutas del servidor y suites de pruebas del commit fijado. No se considera completa por enumerar solo las funciones promocionadas.
+**Para el Acer Chromebook del usuario, aún hace falta un despliegue remoto HTTPS** y configurar `window.JARVIS_CONFIG.godsEyeUrl` con esa URL. No hay un hosting remoto configurado ni una URL pública operativa en este momento. Tampoco se ha probado todavía que la política de seguridad del servidor permita mostrarlo dentro del iframe.
 
-## Requisitos y puesta en marcha
+## Datos, licencias y privacidad
 
-El upstream requiere Node.js `>=24.14 <25` o `>=26 <27`; usa Vite y Cesium, y su guía indica `npm ci`, `npm run doctor`, `npm run dev` y apertura en `http://localhost:4173`. Consulta el README y CONTRIBUTING del propio submódulo antes de desplegar.
+MIT cubre el código, no todos los datos o servicios externos. Revisar `GOD'S EYE VIEW/DATA_SOURCES.md`, `THIRD_PARTY_NOTICES.md` y los términos de cada proveedor. Algunas fuentes/datasets tienen restricciones no comerciales, cuotas, atribución o credenciales propias. Las claves privadas deben permanecer en el servidor, nunca en el HTML público.
 
-No hay servidor remoto configurado todavía. La URL local solo sirve si el motor corre en el mismo dispositivo; para el Acer se necesitará un despliegue remoto HTTPS que respete las restricciones de origen, CSP, cámara/micrófono y claves.
+No añadir reconocimiento facial, identificación de personas privadas ni seguimiento individual. Usar solo datos públicos y fuentes legítimas conforme a sus términos.
 
-## Límites de datos, privacidad y uso
+## Estado honesto
 
-La licencia MIT cubre el código, no los datos de terceros. La licencia upstream advierte expresamente sobre conjuntos no comerciales (incluidos cables submarinos de TeleGeography y el evento Bhote Koshi) y condiciones propias para fuentes como Google Maps/OpenSky. Antes de distribuir o usar comercialmente, se debe revisar `LICENSE`, `DATA_SOURCES.md` y `THIRD_PARTY_NOTICES.md`, y excluir o licenciar los conjuntos que no correspondan.
+- [x] Código fuente upstream copiado dentro de `GOD'S EYE VIEW/` en la rama de integración.
+- [x] Referencia al submódulo eliminada.
+- [x] Botón y panel GOD'S EYE existentes en la interfaz J.A.R.V.I.S.
+- [x] Workflow actualizado para instalar dependencias, ejecutar pruebas y compilar el motor.
+- [ ] Confirmar resultado verde de npm ci / npm test / npm run build.
+- [ ] Desplegar el motor en HTTPS remoto para el Chromebook.
+- [ ] Configurar la URL remota y verificar el iframe en la interfaz holográfica.
+- [ ] Conectar comandos de voz de J.A.R.V.I.S a las acciones reales del globo.
+- [ ] Probar capas, proveedores, escenas, ajustes, voz, MCP y fallos de red de forma sistemática.
 
-J.A.R.V.I.S no debe añadir funciones para identificar personas privadas ni rastrearlas. La integración debe limitarse a información pública y usos legítimos, respetando términos, privacidad y controles de acceso.
-
-## Estado real
-
-- [x] Botón y panel de entrada en la interfaz de J.A.R.V.I.S.
-- [x] Comandos locales de interfaz para abrir/cerrar el panel.
-- [x] Submódulo fijado a un commit upstream concreto, que conserva el proyecto completo como fuente.
-- [ ] Clonar/descargar el submódulo y verificar su contenido en un entorno de construcción.
-- [ ] Ejecutar `npm ci`, `npm run doctor`, `npm test` y `npm run build` en Node compatible.
-- [ ] Desplegar instancia HTTPS remota para el Chromebook.
-- [ ] Verificar que iframe/panel admite la política de embedding; ajustar CSP/X-Frame-Options o integrar como ruta de aplicación si no.
-- [ ] Conectar de forma segura la voz de J.A.R.V.I.S con los comandos del motor, sin duplicar ni sustituir el sistema de voz nativo sin pruebas.
-- [ ] Probar capa por capa, comando por comando, herramientas de agente/MCP, escenas, ajustes, proveedores y fallos de red.
-- [ ] Completar matriz de paridad con el upstream y documentar excepciones justificadas.
-
-**No se declarará terminado hasta que todas las funciones del commit upstream estén inventariadas, las que se puedan integrar estén verificadas y cualquier excepción esté explicada.**
-
-
-## Verificación reproducible añadida
-
-- `verify-upstream.mjs` comprueba que el submódulo está inicializado, que existen los directorios/archivos esenciales y que el checkout coincide exactamente con el SHA fijado.
-- `.github/workflows/gods-eye-view.yml` inicializa submódulos recursivamente, prepara Node 24.14, instala dependencias con `npm ci`, ejecuta `npm test` y `npm run build` del proyecto original.
-- La workflow se ejecuta en cambios de esta integración y también manualmente.
-
-**Estado de CI:** la automatización está añadida, pero todavía no hay un resultado de ejecución verificado. Un workflow escrito no equivale a pruebas pasadas. Cuando GitHub Actions termine, se registrará el resultado real y se corregirán los fallos antes de avanzar.
-
-
-## Inventario detallado del código upstream
-
-Se generó `INVENTARIO-UPSTREAM.md` desde el árbol Git del commit fijado y su `package.json`. Recoge 34 familias de capas, 16 directorios de proveedores, 35 módulos de proveedor y las 216 exportaciones públicas declaradas. Es una lista de auditoría, no una declaración de que esas funciones ya estén conectadas o probadas. Cada elemento debe cruzarse con controles, fuentes de datos, comandos de voz y tests.
+No se declara terminado hasta que el motor se abra y funcione dentro de J.A.R.V.I.S en el dispositivo objetivo, con las limitaciones de datos y servicios documentadas.
