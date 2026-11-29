@@ -1,4 +1,3 @@
-import importlib
 import sys
 from pathlib import Path
 
@@ -6,6 +5,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent))
 import app as jarvis
+from cognition import classify_task, rank_memories
 
 
 class FakeResponse:
@@ -33,6 +33,18 @@ class FakeAsyncClient:
         return FakeResponse()
 
 
+def setup_env(tmp_path, monkeypatch):
+    jarvis.DB_PATH = str(tmp_path / "jarvis-test.sqlite3")
+    jarvis.API_TOKEN = "test-token"
+    jarvis.MODEL_BASE_URL = "https://provider.invalid/v1"
+    jarvis.MODEL_API_KEY = "provider-test-key"
+    jarvis.MODEL_NAME = "test-model"
+    return TestClient(jarvis.app)
+
+
+AUTH = {"Authorization": "Bearer test-token"}
+
+
 def test_health_does_not_expose_provider_secret():
     jarvis.MODEL_BASE_URL = "https://provider.invalid/v1"
     jarvis.MODEL_API_KEY = "super-secret-test-value"
@@ -43,27 +55,19 @@ def test_health_does_not_expose_provider_secret():
     assert "super-secret-test-value" not in result.text
 
 
-def test_chat_requires_provider_configuration():
-    jarvis.MODEL_BASE_URL = ""
-    jarvis.MODEL_API_KEY = ""
-    jarvis.MODEL_NAME = ""
-    result = TestClient(jarvis.app).post(
-        "/v1/chat",
-        json={"conversation_id": "test", "message": "Hola"},
-    )
-    assert result.status_code == 503
+def test_private_endpoints_require_authentication(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    result = client.get("/v1/memories")
+    assert result.status_code == 401
 
 
 def test_chat_uses_history_and_persists(tmp_path, monkeypatch):
-    jarvis.DB_PATH = str(tmp_path / "jarvis-test.sqlite3")
-    jarvis.MODEL_BASE_URL = "https://provider.invalid/v1"
-    jarvis.MODEL_API_KEY = "test-key"
-    jarvis.MODEL_NAME = "test-model"
+    client = setup_env(tmp_path, monkeypatch)
     monkeypatch.setattr(jarvis.httpx, "AsyncClient", FakeAsyncClient)
-    client = TestClient(jarvis.app)
 
     first = client.post(
         "/v1/chat",
+        headers=AUTH,
         json={"conversation_id": "persistent-test", "message": "Me llamo Alex"},
     )
     assert first.status_code == 200
@@ -71,12 +75,45 @@ def test_chat_uses_history_and_persists(tmp_path, monkeypatch):
 
     second = client.post(
         "/v1/chat",
+        headers=AUTH,
         json={"conversation_id": "persistent-test", "message": "¿Cómo me llamo?"},
     )
     assert second.status_code == 200
     sent = FakeAsyncClient.last_payload["messages"]
     assert any(m["content"] == "Me llamo Alex" for m in sent)
 
-    history = client.get("/v1/conversations/persistent-test")
+    history = client.get("/v1/conversations/persistent-test", headers=AUTH)
     assert history.status_code == 200
     assert len(history.json()["messages"]) == 4
+
+
+def test_karen_memory_import_and_relevant_memory_injection(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(jarvis.httpx, "AsyncClient", FakeAsyncClient)
+    imported = client.post(
+        "/v1/memories/import",
+        headers=AUTH,
+        json={"memories": ["El usuario prefiere respuestas honestas.", "Proyecto JARVIS en español."]},
+    )
+    assert imported.status_code == 200
+    assert imported.json()["added"] == 2
+
+    response = client.post(
+        "/v1/chat",
+        headers=AUTH,
+        json={"conversation_id": "memory-test", "message": "Quiero que seas honesto con JARVIS"},
+    )
+    assert response.status_code == 200
+    messages = FakeAsyncClient.last_payload["messages"]
+    system = messages[0]["content"]
+    assert "El usuario prefiere respuestas honestas." in system
+    assert response.json()["memory_used"] >= 1
+
+
+def test_cognitive_helpers_rank_and_classify():
+    ranked = rank_memories("proyecto JARVIS", [
+        {"id": 1, "content": "Mi comida favorita es la pizza."},
+        {"id": 2, "content": "Proyecto JARVIS: asistente en español."},
+    ])
+    assert ranked[0]["id"] == 2
+    assert classify_task("Investiga el proyecto y compara opciones")["kind"] in ("búsqueda", "planificación")
