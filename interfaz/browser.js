@@ -13,6 +13,10 @@ const sites=[
  {name:'DuckDuckGo',url:'https://duckduckgo.com/'}
 ];
 function open(){panel.classList.add('open');panel.setAttribute('aria-hidden','false');setTimeout(()=>$('browserQuery').focus(),80)}
+function openYouTubeSearch(query){const q=String(query||'').trim();if(!q)throw new Error('Escribe qué vídeo quieres buscar en YouTube.');openUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'YouTube: '+q)}
+function openYouTubeShorts(){openUrl('https://www.youtube.com/shorts/','YouTube Shorts')}
+function extractYouTubeId(raw){try{const u=new URL(String(raw||'').trim());if(!/(^|\\.)youtube\\.com$|(^|\\.)youtu\\.be$/i.test(u.hostname))return null;if(u.hostname==='youtu.be')return u.pathname.split('/').filter(Boolean)[0]||null;if(u.pathname==='/watch')return u.searchParams.get('v');const p=u.pathname.split('/').filter(Boolean);if(['shorts','embed','live'].includes(p[0]))return p[1]||null;return null}catch(e){return null}}
+function playYouTubeHere(raw){const id=extractYouTubeId(raw);if(!id||! /^[A-Za-z0-9_-]{6,20}$/.test(id))throw new Error('Pega un enlace válido de YouTube o Shorts.');$('youtubePlayer').src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&playsinline=1&rel=0';$('youtubePlayerStatus').textContent='Intentando reproducir el vídeo aquí. Algunos vídeos no permiten inserción; en ese caso, ábrelo en YouTube.';addHistory('Vídeo YouTube','https://www.youtube.com/watch?v='+encodeURIComponent(id))}
 function close(){panel.classList.remove('open');panel.setAttribute('aria-hidden','true')}
 function addHistory(title,url){historyItems.unshift({title,url});historyItems.splice(12);renderHistory()}
 function safeUrl(raw){
@@ -68,6 +72,10 @@ $('browserSearch').addEventListener('click',()=>search($('browserQuery').value).
 $('browserQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('browserSearch').click()}});
 $('browserOpenAddress').addEventListener('click',()=>{try{openUrl($('browserQuery').value)}catch(e){$('browserStatus').textContent=e.message}});
 $('browserSites').addEventListener('click',e=>{const b=e.target.closest('[data-url]');if(!b)return;try{openUrl(b.dataset.url,b.textContent.trim())}catch(err){$('browserStatus').textContent=err.message}});
+$('youtubeSearch').addEventListener('click',()=>{try{openYouTubeSearch($('youtubeQuery').value)}catch(e){$('youtubePlayerStatus').textContent=e.message}});
+$('youtubeQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('youtubeSearch').click()}});
+$('youtubeShorts').addEventListener('click',()=>{try{openYouTubeShorts()}catch(e){$('youtubePlayerStatus').textContent=e.message}});
+$('youtubePlay').addEventListener('click',()=>{try{playYouTubeHere($('youtubeVideoUrl').value)}catch(e){$('youtubePlayerStatus').textContent=e.message}});
 window.JARVIS_BROWSER={open,close,search,matches(text){return /^(?:jarvis[, ]*)?(?:abre|abrir|muestra|muestrame) (?:tu )?(?:navegador|buscador)$|^(?:jarvis[, ]*)?busca(?:r)? (?:en internet )?.+/i.test(String(text||'').trim())}};
 renderHistory();
 })();
