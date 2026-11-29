@@ -9,6 +9,10 @@
 - **Voz de salida:** usa `SpeechSynthesis`; las voces dependen de ChromeOS.
 - **Conexiones a IA:** no existen en el paquete. No se puede hablar con un modelo remoto sin un endpoint permitido y un backend seguro.
 
+## Bluetooth LE (control básico)
+
+La interfaz incluye un prototipo Web Bluetooth para solicitar un dispositivo, consultar servicios/características GATT autorizados y leer o escribir datos. Requiere navegador Chromium compatible, contexto seguro (HTTPS) y dispositivo BLE. Para servicios propietarios, el usuario debe conocer e introducir el UUID de servicio. Cada escritura requiere marcar una confirmación explícita. Esto no equivale a controlar ChromeOS, Android, aplicaciones instaladas ni cualquier dispositivo Bluetooth; la compatibilidad debe probarse con el periférico concreto.
+
 ## Si una función falla
 1. Si la página no abre, confirma que has descomprimido el ZIP y abre el HTML dentro de la carpeta.
 2. Si el micrófono no funciona, prueba el chat escrito; no intentes saltarte políticas de administración del dispositivo.
