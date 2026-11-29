@@ -7,6 +7,7 @@ on:
       - ".github/workflows/gods-eye-view.yml"
       - ".gitmodules"
       - "integraciones/gods-eye-view/**"
+      - "GOD'S EYE VIEW/**"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +24,13 @@ jobs:
           fetch-depth: 0
           submodules: false
           lfs: true
+
+      - name: Set up Node.js 24.14
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.0"
+          cache: npm
+          cache-dependency-path: "GOD'S EYE VIEW/package-lock.json"
 
       - name: Checkout original GOD'S EYE VIEW source
         uses: actions/checkout@v4
@@ -45,6 +53,11 @@ jobs:
           mkdir -p "$destination"
           rsync -a --delete --exclude='.git' "$source_dir/" "$destination/"
           rm -rf "$source_dir"
+
+          # Install, test and build the real upstream application before committing it.
+          npm --prefix "$destination" ci
+          npm --prefix "$destination" test
+          npm --prefix "$destination" run build
 
           # Remove the old Git submodule reference: the source is now vendored
           # as ordinary files inside this repository.
