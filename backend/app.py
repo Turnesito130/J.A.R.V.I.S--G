@@ -1,4 +1,5 @@
 """J.A.R.V.I.S API: provider-backed chat, persistent history and long-term memory."""
+import asyncio
 import hmac
 import json
 import os
@@ -13,6 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from cognition import classify_task, rank_memories
+from research import search_web
+from tools import run_tool
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
 MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "").rstrip("/")
@@ -99,6 +102,16 @@ class MemoryImport(BaseModel):
     memories: list[str] = Field(max_length=500)
 
 
+class ResearchRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=500)
+    max_results: int = Field(default=5, ge=1, le=8)
+
+
+class ToolRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    arguments: dict = Field(default_factory=dict)
+
+
 class ChatResponse(BaseModel):
     conversation_id: str
     answer: str
@@ -181,10 +194,45 @@ def delete_memory(memory_id: int):
     return {"deleted": True, "id": memory_id}
 
 
+
+
+@app.post("/v1/research", dependencies=[Depends(require_token)])
+async def research(req: ResearchRequest):
+    try:
+        results = await asyncio.to_thread(search_web, req.query, req.max_results)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="La búsqueda web no está disponible en este momento.") from exc
+    return {"query": req.query, "results": results, "count": len(results), "note": "Resultados de búsqueda, no una verificación exhaustiva de los hechos."}
+
+
+@app.post("/v1/tools/execute", dependencies=[Depends(require_token)])
+def execute_tool(req: ToolRequest):
+    try:
+        return run_tool(req.name, req.arguments)
+    except (ValueError, SyntaxError, ZeroDivisionError, OverflowError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def local_brain_response(message: str, memories: list[dict], task: dict) -> str:
+    """Honest, bounded fallback when no generative model is configured."""
+    value = message.strip().lower()
+    if any(greeting in value for greeting in ("hola", "buenos días", "buenas tardes", "buenas noches")):
+        return "Aquí estoy. Mi motor conversacional avanzado aún no está conectado, pero puedo ayudarte con cálculos, recuentos, memoria y búsquedas web."
+    if any(term in value for term in ("qué recuerdas", "que recuerdas", "qué sabes de mí", "que sabes de mi")):
+        if not memories:
+            return "Todavía no encuentro recuerdos relacionados con esa pregunta."
+        return "Estos son los recuerdos que he recuperado:\\n" + "\\n".join(f"- {item['content']}" for item in memories)
+    if any(term in value for term in ("qué puedes hacer", "que puedes hacer", "ayuda", "capacidades")):
+        return "Ahora puedo conservar y recuperar recuerdos, clasificar tareas, buscar páginas web y ejecutar utilidades seguras como cálculos y recuentos. Para conversación generativa avanzada falta conectar un modelo de IA."
+    return (f"He clasificado tu petición como: {task['kind']}. "
+            "La memoria y el enrutamiento están activos, pero todavía no tengo conectado un modelo generativo para elaborar una respuesta completa. "
+            "No voy a fingir que tengo esa inteligencia conectada.")
+
+
 @app.post("/v1/chat", response_model=ChatResponse, dependencies=[Depends(require_token)])
 async def chat(req: ChatRequest):
-    if not (MODEL_BASE_URL and MODEL_API_KEY and MODEL_NAME):
-        raise HTTPException(status_code=503, detail="El motor de IA no está configurado en el servidor.")
     with db() as conn:
         rows = conn.execute(
             "SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 20",
@@ -200,6 +248,30 @@ async def chat(req: ChatRequest):
     memory_context = "\n".join(
         f"- {item['content']}" for item in relevant
     ) or "No hay recuerdos guardados todavía."
+
+    research_results = []
+    research_context = ""
+    if task["kind"] == "búsqueda":
+        try:
+            research_results = await asyncio.to_thread(search_web, req.message, 5)
+            if research_results:
+                research_context = "\nFuentes web encontradas (resume con cautela y cita URLs):\n" + "\n".join(
+                    f"- {item['title']} | {item['url']} | {item['snippet']}" for item in research_results
+                )
+        except Exception:
+            research_context = "\nLa búsqueda web falló; no afirmes que has investigado ni inventes fuentes."
+    system += research_context
+    if not (MODEL_BASE_URL and MODEL_API_KEY and MODEL_NAME):
+        answer = local_brain_response(req.message, relevant, task)
+        if research_results:
+            answer += "\n\nResultados localizados:\n" + "\n".join(
+                f"- {item['title']} — {item['url']}" for item in research_results
+            )
+        now = int(time.time())
+        with db() as conn:
+            conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)", (req.conversation_id, "user", req.message, now))
+            conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)", (req.conversation_id, "assistant", answer, now))
+        return ChatResponse(conversation_id=req.conversation_id, answer=answer, model="jarvis-local-router-v1", memory_used=len(relevant))
     system = SYSTEM_PROMPT + (
         f"\nTipo de tarea estimado: {task['kind']}; complejidad alta: {task['complex']}. "
         "Usa esto solo como orientación, no como una conclusión obligatoria."
