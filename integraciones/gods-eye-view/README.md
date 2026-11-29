@@ -37,6 +37,10 @@ El proyecto upstream contiene un globo Cesium 3D, capas y fuentes geoespaciales,
 
 La consola tiene botón y panel GOD'S EYE, además de comandos locales para abrir/cerrar el globo. La URL por defecto apunta a `http://localhost:4173/`. Eso solo funciona si el servidor del motor está ejecutándose y accesible desde el mismo dispositivo.
 
+### Inserción segura dentro de J.A.R.V.I.S
+
+En Codespaces, J.A.R.V.I.S. usa el mismo origen reenviado y abre el motor con `?embed=1`. El lanzador establece `GEV_EMBED_FRAME_ANCESTORS='self'`: el navegador solo permite que la consola del mismo origen inserte el globo. La protección anti-iframe del motor permanece activa para el resto de páginas.
+
 ### Lanzamiento remoto desde GitHub Codespaces
 
 Se añadió `.devcontainer/devcontainer.json` con Node 24.14, instalación automática de dependencias y puerto 4173 privado. El script `.devcontainer/start-codespace.sh` arranca el servidor, copia la interfaz J.A.R.V.I.S a `GOD'S EYE VIEW/public/jarvis/` y sirve ambas aplicaciones desde el mismo origen. Así, al abrir `/jarvis/`, el botón GOD'S EYE carga el globo desde la raíz del mismo servidor y evita depender de localhost en el Chromebook.
