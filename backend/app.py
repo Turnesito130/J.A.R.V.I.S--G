@@ -484,7 +484,7 @@ async def chat(req: ChatRequest):
     # Current request dominates; recent turns resolve short follow-ups only.
     import re
     is_follow_up = len(req.message.split()) <= 8 or bool(re.search(
-        r"\\b(eso|esa|ese|aquello|lo anterior|continua|sigue|hazlo|y ahora)\\b",
+        r"\b(eso|esa|ese|aquello|lo anterior|continua|sigue|hazlo|y ahora)\b",
         req.message.lower(),
     ))
     memory_query = ((" ".join(recent_user_turns[-2:]) + " ") if is_follow_up else "") + req.message
