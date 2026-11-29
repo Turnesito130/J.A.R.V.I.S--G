@@ -1,0 +1,157 @@
+"""Isolated local Git workspaces for the J.A.R.V.I.S Code MVP.
+
+This first slice clones repositories into a private workspace and supports
+bounded file inspection/editing plus diffs. It deliberately does not execute
+project code or push changes; those require a separate sandbox/approval layer.
+"""
+from __future__ import annotations
+
+import base64
+import os
+import re
+import subprocess
+import uuid
+from pathlib import Path
+
+WORKSPACE_ROOT = Path(os.getenv("JARVIS_WORKSPACE_ROOT", "./jarvis-workspaces")).resolve()
+GITHUB_TOKEN = os.getenv("JARVIS_GITHUB_TOKEN", "")
+MAX_FILE_BYTES = 200_000
+MAX_FILES = 500
+IGNORED_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build"}
+BLOCKED_NAMES = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "credentials.json"}
+
+
+class WorkspaceError(ValueError):
+    pass
+
+
+def _run_git(args: list[str], cwd: Path | None = None) -> str:
+    env = os.environ.copy()
+    if GITHUB_TOKEN:
+        raw = base64.b64encode(f"x-access-token:{GITHUB_TOKEN}".encode()).decode()
+        env["GIT_CONFIG_COUNT"] = "1"
+        env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+        env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {raw}"
+    try:
+        result = subprocess.run(
+            ["git", *args], cwd=str(cwd) if cwd else None, env=env,
+            capture_output=True, text=True, timeout=90, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise WorkspaceError("No se pudo ejecutar Git en el servidor.") from exc
+    if result.returncode:
+        # Never return stdout/stderr: Git may include private remote details.
+        raise WorkspaceError("Git no pudo completar la operación. Comprueba el repositorio, permisos y rama.")
+    return result.stdout.strip()
+
+
+def _workspace_path(workspace_id: str) -> Path:
+    if not re.fullmatch(r"[a-f0-9]{32}", str(workspace_id)):
+        raise WorkspaceError("Identificador de espacio de trabajo no válido.")
+    path = (WORKSPACE_ROOT / workspace_id).resolve()
+    if not path.is_relative_to(WORKSPACE_ROOT):
+        raise WorkspaceError("Ruta de espacio de trabajo no permitida.")
+    if not path.is_dir() or not (path / ".git").is_dir():
+        raise WorkspaceError("No existe ese espacio de trabajo.")
+    return path
+
+
+def create_workspace(repository: str, base_branch: str | None = None) -> dict:
+    repository = str(repository or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository):
+        raise WorkspaceError("Indica el repositorio con formato propietario/repositorio.")
+    if base_branch and (len(base_branch) > 120 or not re.fullmatch(r"[A-Za-z0-9_./-]+", base_branch) or ".." in base_branch):
+        raise WorkspaceError("Nombre de rama no válido.")
+    if not GITHUB_TOKEN:
+        raise WorkspaceError("Falta configurar JARVIS_GITHUB_TOKEN en el servidor.")
+    WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
+    workspace_id = uuid.uuid4().hex
+    target = WORKSPACE_ROOT / workspace_id
+    url = f"https://github.com/{repository}.git"
+    try:
+        clone_args = ["clone", "--depth", "1"]
+        if base_branch:
+            clone_args += ["--branch", base_branch]
+        clone_args += [url, str(target)]
+        _run_git(clone_args)
+        work_branch = f"jarvis/work-{workspace_id[:8]}"
+        _run_git(["switch", "-c", work_branch], cwd=target)
+        return {
+            "workspace_id": workspace_id,
+            "repository": repository,
+            "base_branch": base_branch or "default",
+            "work_branch": work_branch,
+            "status": "ready",
+        }
+    except Exception:
+        if target.exists():
+            import shutil
+            shutil.rmtree(target, ignore_errors=True)
+        raise
+
+
+def list_files(workspace_id: str) -> dict:
+    root = _workspace_path(workspace_id)
+    files = []
+    for current, dirs, names in os.walk(root, followlinks=False):
+        dirs[:] = [d for d in dirs if d not in IGNORED_DIRS and not (Path(current) / d).is_symlink()]
+        for name in names:
+            path = Path(current) / name
+            if path.is_symlink() or name in BLOCKED_NAMES:
+                continue
+            relative = path.relative_to(root).as_posix()
+            try:
+                if path.stat().st_size <= MAX_FILE_BYTES:
+                    files.append(relative)
+            except OSError:
+                continue
+            if len(files) >= MAX_FILES:
+                return {"files": sorted(files), "truncated": True}
+    return {"files": sorted(files), "truncated": False}
+
+
+def _safe_file(root: Path, relative_path: str) -> Path:
+    raw = str(relative_path or "").replace("\\", "/")
+    parts = raw.split("/")
+    if not raw or raw.startswith("/") or any(part in ("", ".", "..") for part in parts):
+        raise WorkspaceError("Ruta de archivo no válida.")
+    if any(part in IGNORED_DIRS or part in BLOCKED_NAMES for part in parts):
+        raise WorkspaceError("Ese archivo o directorio está protegido.")
+    path = (root / raw).resolve()
+    if not path.is_relative_to(root) or path.is_symlink():
+        raise WorkspaceError("La ruta sale del espacio de trabajo.")
+    return path
+
+
+def read_file(workspace_id: str, relative_path: str) -> dict:
+    root = _workspace_path(workspace_id)
+    path = _safe_file(root, relative_path)
+    if not path.is_file():
+        raise WorkspaceError("No se encontró el archivo.")
+    if path.stat().st_size > MAX_FILE_BYTES:
+        raise WorkspaceError("El archivo supera el límite de lectura de 200 KB.")
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError) as exc:
+        raise WorkspaceError("El archivo no es texto UTF-8 legible.") from exc
+    return {"path": relative_path, "content": content, "bytes": path.stat().st_size}
+
+
+def write_file(workspace_id: str, relative_path: str, content: str) -> dict:
+    root = _workspace_path(workspace_id)
+    path = _safe_file(root, relative_path)
+    content = str(content)
+    if len(content.encode("utf-8")) > MAX_FILE_BYTES:
+        raise WorkspaceError("El archivo nuevo supera el límite de 200 KB.")
+    if path.exists() and not path.is_file():
+        raise WorkspaceError("La ruta no es un archivo normal.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    return {"saved": True, "path": relative_path, "bytes": path.stat().st_size}
+
+
+def workspace_diff(workspace_id: str) -> dict:
+    root = _workspace_path(workspace_id)
+    diff = _run_git(["diff", "--no-ext-diff", "--", "."], cwd=root)
+    status = _run_git(["status", "--short"], cwd=root)
+    return {"diff": diff[:100_000], "status": status[:20_000]}
