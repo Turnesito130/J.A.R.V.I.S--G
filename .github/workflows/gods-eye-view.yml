@@ -74,6 +74,8 @@ jobs:
           See GOD'S EYE VIEW/LICENSE and GOD'S EYE VIEW/DATA_SOURCES.md.
           EOF
 
+          node integraciones/gods-eye-view/verify-upstream.mjs
+
           # GitHub rejects ordinary Git blobs larger than 100 MB. Track any
           # such upstream assets with Git LFS instead of silently omitting them.
           if find "$destination" -type f -size +95M -print -quit | grep -q .; then
