@@ -91,6 +91,18 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <label class="setting">Confirmo ejecutar código del proyecto (para pruebas/compilación) <input id="terminalConfirm" type="checkbox"></label>
 <div class="composer"><button id="runTerminal" type="button">EJECUTAR EN TERMINAL REMOTA</button></div>
 <pre id="terminalOutput" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#020b12;padding:9px;border:1px solid #286276">La terminal solo funciona en un backend alojado dentro de GitHub Codespaces y activado expresamente. No es una terminal del Chromebook.</pre>
+<div class="setting"><strong>CONTROL BÁSICO DE DISPOSITIVOS BLUETOOTH LE</strong></div>
+<div class="small">Conexión Bluetooth de bajo consumo cuando el navegador y el dispositivo lo permitan. Escribe el UUID de servicio GATT opcional si el fabricante lo facilita. JARVIS no controla Android/ChromeOS ni aplicaciones; solo puede consultar o enviar datos a características Bluetooth que tú autorices.</div>
+<div class="composer"><input id="bleServiceUuid" placeholder="UUID de servicio (opcional)" aria-label="UUID de servicio Bluetooth"></div>
+<div class="composer"><button id="bleConnect" type="button">CONECTAR DISPOSITIVO</button><button id="bleDisconnect" type="button" disabled>DESCONECTAR</button></div>
+<div class="small" id="bleStatus" aria-live="polite">Ningún dispositivo Bluetooth conectado.</div>
+<div class="setting"><label for="bleCharacteristic">Característica GATT autorizada</label></div>
+<select id="bleCharacteristic" style="width:100%;background:#06101a;color:#d9fbff;padding:8px;border:1px solid #33788b;border-radius:6px" disabled><option value="">Conecta primero un dispositivo</option></select>
+<div class="composer"><button id="bleRead" type="button" disabled>LEER DATO</button></div>
+<textarea id="blePayload" rows="2" placeholder="Texto UTF-8 o bytes hexadecimales para enviar…" disabled></textarea>
+<label class="setting">Confirmo enviar datos al dispositivo físico <input id="bleWriteConfirm" type="checkbox"></label>
+<div class="composer"><button id="bleWrite" type="button" disabled>ENVIAR DATO</button></div>
+<div class="small">Cada escritura exige confirmación. No envíes comandos desconocidos: pueden cambiar el comportamiento del dispositivo. Requiere HTTPS, Bluetooth LE y compatibilidad del navegador.</div>
 <div class="setting"><strong>DIAGNÓSTICO DEL DISPOSITIVO</strong></div>
 <div class="small">Comprueba las capacidades visibles del navegador sin enviar estos datos al servidor. Para el diagnóstico de hardware oficial abre la aplicación de ChromeOS.</div>
 <div class="composer"><button id="runDeviceDiagnostics" type="button">ANALIZAR NAVEGADOR Y DISPOSITIVO</button><a href="chrome://diagnostics" target="_blank" rel="noopener noreferrer" style="color:#9df7ff;font-size:11px;align-self:center">ABRIR DIAGNÓSTICO CHROMEOS ↗</a></div>
@@ -362,6 +374,60 @@ async function runRemoteTerminal(){
  if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
  $('terminalOutput').textContent='Comando: '+data.command+'\\nCódigo de salida: '+data.exit_code+(data.timed_out?' (tiempo agotado)':'')+'\\n\\n'+data.output+(data.execution_warning?'\\n\\nAVISO: '+data.execution_warning:'');
 }
+let bleDevice=null,bleServer=null,bleEntries=[];
+function selectedBleCharacteristic(){
+ const index=Number($('bleCharacteristic').value);
+ return Number.isInteger(index)&&bleEntries[index]?bleEntries[index].characteristic:null;
+}
+async function connectBleDevice(){
+ if(!navigator.bluetooth||!navigator.bluetooth.requestDevice)throw new Error('Web Bluetooth no está disponible en este navegador o contexto.');
+ const raw=$('bleServiceUuid').value.trim();
+ if(raw&&!/^(?:[0-9a-fA-F]{4,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/.test(raw))throw new Error('El UUID debe ser hexadecimal de 4/8 dígitos o UUID completo.');
+ const optionalServices=['generic_access','device_information'];if(raw)optionalServices.push(raw);
+ $('bleStatus').textContent='Esperando que elijas un dispositivo…';
+ bleDevice=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices});
+ bleDevice.addEventListener('gattserverdisconnected',()=>{$('bleStatus').textContent='Dispositivo desconectado.';$('bleDisconnect').disabled=true;$('bleCharacteristic').disabled=true;$('bleRead').disabled=true;$('bleWrite').disabled=true;bleEntries=[]});
+ if(!bleDevice.gatt)throw new Error('El dispositivo no ofrece GATT.');
+ bleServer=await bleDevice.gatt.connect();
+ $('bleStatus').textContent='Conectado a '+(bleDevice.name||'dispositivo sin nombre')+'. Buscando servicios autorizados…';
+ const services=await bleServer.getPrimaryServices();bleEntries=[];
+ for(const service of services){
+  let chars=[];try{chars=await service.getCharacteristics()}catch(e){continue}
+  for(const characteristic of chars){
+   const p=characteristic.properties;
+   const props=['read','write','writeWithoutResponse','notify','indicate'].filter(k=>p[k]).join(',');
+   bleEntries.push({service:service.uuid,characteristic,props});
+  }
+ }
+ const select=$('bleCharacteristic');select.replaceChildren();
+ bleEntries.forEach((entry,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=entry.service+' · '+entry.characteristic.uuid+' · '+entry.props;select.append(option)});
+ select.disabled=bleEntries.length===0;$('bleRead').disabled=!bleEntries.some(x=>x.characteristic.properties.read);$('bleWrite').disabled=!bleEntries.some(x=>x.characteristic.properties.write||x.characteristic.properties.writeWithoutResponse);$('bleDisconnect').disabled=false;
+ $('bleStatus').textContent='Conectado: '+(bleDevice.name||'dispositivo')+' · '+services.length+' servicios autorizados · '+bleEntries.length+' características. Si no aparece la característica necesaria, introduce su UUID de servicio y vuelve a conectar.';
+}
+async function readBleValue(){
+ const characteristic=selectedBleCharacteristic();if(!characteristic||!characteristic.properties.read)throw new Error('Selecciona una característica que permita lectura.');
+ const value=await characteristic.readValue();const bytes=Array.from(new Uint8Array(value.buffer,value.byteOffset,value.byteLength));
+ let decoded='';try{decoded=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(bytes))}catch(e){decoded='(no es texto UTF-8)'}
+ $('blePayload').value='HEX: '+bytes.map(x=>x.toString(16).padStart(2,'0')).join(' ')+'\\nTEXTO: '+decoded;
+}
+async function writeBleValue(){
+ const characteristic=selectedBleCharacteristic();if(!characteristic||!(characteristic.properties.write||characteristic.properties.writeWithoutResponse))throw new Error('Selecciona una característica que permita escritura.');
+ if(!$('bleWriteConfirm').checked)throw new Error('Marca la confirmación antes de enviar datos al dispositivo.');
+ const raw=$('blePayload').value;if(!raw.trim())throw new Error('Escribe primero el dato que quieres enviar.');
+ let bytes;
+ if(/^HEX:/i.test(raw.trim())){const hex=raw.trim().replace(/^HEX:/i,'').replace(/\\s+/g,'');if(!hex||hex.length%2||!/^[0-9a-f]+$/i.test(hex))throw new Error('Formato hexadecimal no válido.');bytes=Uint8Array.from(hex.match(/../g),x=>parseInt(x,16))}
+ else bytes=new TextEncoder().encode(raw);
+ if(bytes.length>512)throw new Error('El dato supera 512 bytes.');
+ if(characteristic.properties.write&&characteristic.writeValueWithResponse)await characteristic.writeValueWithResponse(bytes);
+ else if(characteristic.properties.writeWithoutResponse&&characteristic.writeValueWithoutResponse)await characteristic.writeValueWithoutResponse(bytes);
+ else await characteristic.writeValue(bytes);
+ $('bleStatus').textContent='Dato enviado ('+bytes.length+' bytes). No se ha ejecutado ninguna otra acción.';
+ $('bleWriteConfirm').checked=false;
+}
+function disconnectBleDevice(){
+ if(bleDevice?.gatt?.connected)bleDevice.gatt.disconnect();
+ bleDevice=null;bleServer=null;bleEntries=[];$('bleStatus').textContent='Dispositivo desconectado.';$('bleDisconnect').disabled=true;$('bleCharacteristic').disabled=true;$('bleRead').disabled=true;$('bleWrite').disabled=true;
+}
 async function runBrowserDiagnostics(){
  const checks={
   navegador:navigator.userAgent,
@@ -435,6 +501,11 @@ $('createWorkspace').addEventListener('click',async()=>{try{await createCodeWork
 $('runTerminal').addEventListener('click',async()=>{try{await runRemoteTerminal()}catch(e){$('terminalOutput').textContent='Error: '+e.message}});
 $('syncProjectToWorkspace').addEventListener('click',async()=>{try{await syncLastProjectToWorkspace()}catch(e){$('workspaceStatus').textContent='Error de sincronización: '+e.message}});
 $('runDeviceDiagnostics').addEventListener('click',runBrowserDiagnostics);
+$('bleConnect').addEventListener('click',async()=>{try{await connectBleDevice()}catch(e){$('bleStatus').textContent='Bluetooth: '+e.message}});
+$('bleDisconnect').addEventListener('click',disconnectBleDevice);
+$('bleRead').addEventListener('click',async()=>{try{await readBleValue()}catch(e){$('bleStatus').textContent='Lectura: '+e.message}});
+$('bleWrite').addEventListener('click',async()=>{try{await writeBleValue()}catch(e){$('bleStatus').textContent='Escritura: '+e.message}});
+$('bleCharacteristic').addEventListener('change',()=>{const x=selectedBleCharacteristic();$('bleRead').disabled=!x||!x.properties.read;$('bleWrite').disabled=!x||!(x.properties.write||x.properties.writeWithoutResponse)});
 $('viewMemory').addEventListener('click',async()=>{try{await viewLongTermMemory()}catch(e){$('memoryList').textContent='Error: '+e.message}});
 $('previewProject').addEventListener('click',async()=>{try{await previewLastProject()}catch(e){notify(e.message)}});
 $('analyseDiagnosticReport').addEventListener('click',async()=>{try{await analyseDiagnosticReport()}catch(e){notify(e.message)}});
