@@ -88,12 +88,12 @@ def rank_memories(query: str, memories: list[dict], limit: int = 8) -> list[dict
     return result
 
 TASK_PATTERNS = [
-    ("programación", r"\b(codigo|programa|javascript|python|html|css|funcion|corregir|error|bug|repositorio|github|app|aplicacion)\b"),
-    ("resolución", r"\b(calcula|resuelve|ecuacion|matematic|operacion|cuanto es)\b"),
-    ("planificación", r"\b(plan|objetivo|organiza|proyecto|prepara|agenda|itinerario|pasos)\b"),
+    ("investigación", r"\b(busca|buscar|investiga|investigar|averigua|averiguar|consulta|consultar|encuentra|localiza|fuentes|noticias|precio|actualidad|ultimo|ultima|reciente|hoy|ahora mismo)\b"),
+    ("programación", r"\b(codigo|programa|javascript|python|html|css|funcion|corregir|error|bug|repositorio|github|app|aplicacion|implementa|construye)\b"),
+    ("resolución", r"\b(calcula|resuelve|resolver|ecuacion|matematic|operacion|cuanto es|soluciona)\b"),
+    ("planificación", r"\b(plan|planifica|objetivo|organiza|proyecto|prepara|agenda|itinerario|pasos|estructura|disena|disenar)\b"),
     ("explicación", r"\b(explica|explicar|que es|como funciona|por que|diferencia|ensename|aclarame)\b"),
-    ("análisis", r"\b(compara|valora|evalua|analiza|ventajas|desventajas|opinion|merece la pena|critica)\b"),
-    ("investigación", r"\b(busca|buscar|investiga|investigar|fuentes|noticias|precio|actualidad|ultimo|ultima|reciente|hoy|ahora mismo)\b"),
+    ("análisis", r"\b(compara|comparar|valora|evalua|analiza|analizar|ventajas|desventajas|opinion|merece la pena|critica)\b"),
 ]
 
 def classify_task(query: str) -> dict:
