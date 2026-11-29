@@ -330,3 +330,82 @@ def test_project_sync_endpoint_requires_auth_and_syncs_to_workspace(tmp_path, mo
     finally:
         import shutil
         shutil.rmtree(root, ignore_errors=True)
+
+
+class FakeCodeAgentResponse:
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        import json
+        return {"choices": [{"message": {"content": json.dumps({
+            "summary": "Añadir una página de inicio sencilla.",
+            "changes": [{"path": "index.html", "content": "<!doctype html><title>Demo</title>"}],
+        })}}]}
+
+
+class FakeCodeAgentClient:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+    async def post(self, url, json, headers):
+        assert url.endswith("/chat/completions")
+        assert headers["Authorization"] == "Bearer gemini-test-key"
+        return FakeCodeAgentResponse()
+
+
+def test_code_agent_prepares_plan_without_writing_until_approval(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    import agent_workspace
+    root = tmp_path / "workspaces"
+    workspace_id = "d" * 32
+    repo = root / workspace_id
+    (repo / ".git").mkdir(parents=True)
+    (repo / "main.py").write_text("print('before')", encoding="utf-8")
+    monkeypatch.setattr(agent_workspace, "WORKSPACE_ROOT", root)
+    monkeypatch.setattr(jarvis.httpx, "AsyncClient", FakeCodeAgentClient)
+    plan = client.post("/v1/code/agent/plan", headers=AUTH, json={
+        "workspace_id": workspace_id, "task": "Añade una página HTML de inicio."
+    })
+    assert plan.status_code == 200
+    assert plan.json()["requires_user_approval"] is True
+    assert not (repo / "index.html").exists()
+    files = plan.json()["changes"]
+    denied = client.post("/v1/code/agent/apply", headers=AUTH, json={
+        "workspace_id": workspace_id, "files": files, "approved": False
+    })
+    assert denied.status_code == 409
+    assert not (repo / "index.html").exists()
+    applied = client.post("/v1/code/agent/apply", headers=AUTH, json={
+        "workspace_id": workspace_id, "files": files, "approved": True
+    })
+    assert applied.status_code == 200
+    assert (repo / "index.html").read_text() == "<!doctype html><title>Demo</title>"
+
+
+def test_code_agent_plan_rejects_unsafe_generated_paths(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    import agent_workspace
+    root = tmp_path / "workspaces"
+    workspace_id = "e" * 32
+    repo = root / workspace_id
+    (repo / ".git").mkdir(parents=True)
+    monkeypatch.setattr(agent_workspace, "WORKSPACE_ROOT", root)
+    class UnsafeResponse(FakeCodeAgentResponse):
+        def json(self):
+            import json
+            return {"choices": [{"message": {"content": json.dumps({
+                "summary": "unsafe", "changes": [{"path": "../escape.txt", "content": "x"}]
+            })}}]}
+    class UnsafeClient(FakeCodeAgentClient):
+        async def post(self, url, json, headers):
+            return UnsafeResponse()
+    monkeypatch.setattr(jarvis.httpx, "AsyncClient", UnsafeClient)
+    response = client.post("/v1/code/agent/plan", headers=AUTH, json={
+        "workspace_id": workspace_id, "task": "Modifica la aplicación con cuidado."
+    })
+    assert response.status_code == 422
+    assert not (tmp_path / "escape.txt").exists()
