@@ -18,7 +18,7 @@ GITHUB_TOKEN = os.getenv("JARVIS_GITHUB_TOKEN", "")
 MAX_FILE_BYTES = 200_000
 MAX_FILES = 500
 IGNORED_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build"}
-BLOCKED_NAMES = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "credentials.json"}
+BLOCKED_NAMES = {".env", ".env.local", ".env.production", ".npmrc", ".pypirc", "id_rsa", "id_ed25519", "credentials.json"}
 
 
 class WorkspaceError(ValueError):
@@ -117,9 +117,17 @@ def _safe_file(root: Path, relative_path: str) -> Path:
         raise WorkspaceError("Ruta de archivo no válida.")
     if any(part in IGNORED_DIRS or part in BLOCKED_NAMES for part in parts):
         raise WorkspaceError("Ese archivo o directorio está protegido.")
-    path = (root / raw).resolve()
-    if not path.is_relative_to(root) or path.is_symlink():
+    candidate = root / raw
+    current = root
+    for part in parts:
+        current = current / part
+        if current.is_symlink():
+            raise WorkspaceError("No se permiten enlaces simbólicos en rutas de trabajo.")
+    path = candidate.resolve()
+    if not path.is_relative_to(root):
         raise WorkspaceError("La ruta sale del espacio de trabajo.")
+    if path.suffix.lower() in {".pem", ".key", ".p12", ".pfx", ".secret"}:
+        raise WorkspaceError("Ese tipo de archivo puede contener credenciales y está protegido.")
     return path
 
 
