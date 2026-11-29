@@ -77,7 +77,7 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <div class="small">Dime «créame un proyecto de una web de astronomía». JARVIS propondrá una estructura y escribirá los archivos dentro de una carpeta que tú elijas. Solo crea una carpeta nueva; no sobrescribe proyectos existentes.</div>
 <div class="composer"><button id="chooseProjectFolder" type="button">ELEGIR CARPETA PARA PROYECTOS</button></div>
 <div class="small" id="projectStatus" aria-live="polite">Ninguna carpeta de proyectos autorizada.</div>
-<div class="composer"><button id="diagnoseProject" type="button">DIAGNOSTICAR ÚLTIMO PROYECTO</button></div>
+<div class="composer"><button id="diagnoseProject" type="button">DIAGNOSTICAR ÚLTIMO PROYECTO</button><button id="previewProject" type="button">PREVISUALIZAR</button></div>
 <div class="small">Diagnóstico local: estructura, archivos vacíos, HTML y sintaxis JavaScript básica. Todavía no ejecuta el proyecto ni sustituye una terminal real.</div>
 <div class="setting"><strong>J.A.R.V.I.S CODE · TERMINAL REMOTA</strong></div>
 <div class="small">Conecta el servidor privado configurado en la parte superior. Escribe un repositorio tuyo de GitHub para crear un espacio de trabajo separado.</div>
@@ -92,9 +92,13 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <div class="setting"><strong>DIAGNÓSTICO DEL DISPOSITIVO</strong></div>
 <div class="small">Comprueba las capacidades visibles del navegador sin enviar estos datos al servidor. Para el diagnóstico de hardware oficial abre la aplicación de ChromeOS.</div>
 <div class="composer"><button id="runDeviceDiagnostics" type="button">ANALIZAR NAVEGADOR Y DISPOSITIVO</button><a href="chrome://diagnostics" target="_blank" rel="noopener noreferrer" style="color:#9df7ff;font-size:11px;align-self:center">ABRIR DIAGNÓSTICO CHROMEOS ↗</a></div>
+<div class="small">Después puedes pegar aquí el informe o los códigos de error que muestre ChromeOS y pedir a JARVIS que los interprete.</div>
+<textarea id="diagnosticReport" rows="3" placeholder="Pega aquí el resultado de Diagnóstico de ChromeOS…"></textarea>
+<div class="composer"><button id="analyseDiagnosticReport" type="button">ANALIZAR INFORME</button></div>
 <pre id="deviceDiagnosticOutput" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#020b12;padding:9px;border:1px solid #286276">Diagnóstico aún no ejecutado.</pre>
 <div class="setting"><label for="memoryText">Guardar un recuerdo en la memoria permanente</label></div><div class="composer"><input id="memoryText" type="text" maxlength="4000" placeholder="Recuerda que…"><button id="saveMemory" type="button">GUARDAR</button></div>
-<div class="composer"><button id="importKaren" type="button">IMPORTAR COPIA DE MEMORIA DE KAREN</button><input id="memoryFile" type="file" accept="application/json,.json" hidden></div>
+<div class="composer"><button id="importKaren" type="button">IMPORTAR COPIA DE MEMORIA DE KAREN</button><button id="viewMemory" type="button">VER MEMORIA</button><input id="memoryFile" type="file" accept="application/json,.json" hidden></div>
+<pre id="memoryList" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;background:#020b12;padding:9px;border:1px solid #286276">La memoria del servidor aparecerá aquí cuando esté conectado.</pre>
 <div class="small">Importa el JSON exportado desde Karen/E.D. Las claves y ajustes no se importan.</div><div class="small">La voz masculina depende de las voces instaladas en ChromeOS; no se puede garantizar por código.</div>
 </section>
 <div id="toast" role="status"></div>
@@ -354,6 +358,28 @@ async function runBrowserDiagnostics(){
  if(navigator.mediaDevices?.enumerateDevices){try{const devices=await navigator.mediaDevices.enumerateDevices();checks.dispositivos_multimedia_detectados=devices.map(d=>d.kind).reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{});}catch(e){checks.dispositivos_multimedia='No accesibles: '+e.message}}
  $('deviceDiagnosticOutput').textContent=Object.entries(checks).map(([k,v])=>k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\\n');
 }
+async function viewLongTermMemory(){
+ if(!API_BASE||!API_TOKEN)throw new Error('Configura el servidor privado para consultar la memoria compartida.');
+ const response=await fetch(API_BASE+'/v1/memories',{headers:authHeaders()});const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
+ const memories=data.memories||[];$('memoryList').textContent=memories.length?memories.map((m,i)=>(i+1)+'. '+m.content).join('\\n\\n'):'La memoria del servidor está vacía.';
+}
+async function previewLastProject(){
+ if(!lastGeneratedProject)throw new Error('Primero crea un proyecto en esta sesión.');
+ const html=lastGeneratedProject.files.find(p=>/\.html?$/i.test(p));
+ if(!html)throw new Error('El proyecto no contiene archivos HTML para previsualizar.');
+ const parts=html.split('/');let parent=lastGeneratedProject.handle;
+ for(const part of parts.slice(0,-1))parent=await parent.getDirectoryHandle(part);
+ const file=await (await parent.getFileHandle(parts[parts.length-1])).getFile();
+ const url=URL.createObjectURL(file);const tab=window.open(url,'_blank');
+ if(!tab){URL.revokeObjectURL(url);throw new Error('El navegador bloqueó la ventana emergente. Permite ventanas para esta página e inténtalo otra vez.')}
+}
+async function analyseDiagnosticReport(){
+ const report=$('diagnosticReport').value.trim();
+ if(!report)throw new Error('Pega primero el resultado de Diagnóstico de ChromeOS.');
+ setChat(true);$('messageInput').value='Analiza este informe de Diagnóstico de ChromeOS. Explica qué significan los resultados, qué está bien, qué falla y qué puedo hacer sin modificar ajustes automáticamente:\\n\\n'+report;
+ await process($('messageInput').value);$('messageInput').value='';
+}
 function handleCommand(raw){switch(classify(raw)){case'globe':openGlobe();return"Abriendo GOD'S EYE VIEW. Si el servidor está activo, aparecerá el globo aquí.";case'close-globe':closeGlobe();return'He cerrado el globo.';case'chat':setChat(true);return'He abierto el panel de chat.';case'voice':setChat(false);return'He vuelto a la interfaz holográfica.';case'settings':setSettings(true);return'Ajustes abiertos.';case'close-settings':setSettings(false);return'Ajustes cerrados.';case'mute':if('speechSynthesis'in window)speechSynthesis.cancel();return'Entendido. Silencio activado.';case'images-on':setImages(true);save();return'He mostrado el área de imágenes. La búsqueda todavía no está conectada.';case'images-off':setImages(false);save();return'He ocultado el área de imágenes.';case'clear':prefs.messages=[];save();renderMessages();return'He limpiado el historial local.';case'stop-mic':stopMic();return'Micrófono detenido.';case'start-mic':startMic();return'Intentando activar el micrófono.';case'help':return(API_BASE&&API_TOKEN?'Mi cerebro conversacional está configurado para Gemini en el servidor. También tengo memoria persistente, búsqueda web y herramientas matemáticas. Puedo abrir GOD\'S EYE VIEW y cambiar entre voz y chat. El correo real, el control de dispositivos y la programación autónoma aún no están conectados.':'Puedo abrir GOD\'S EYE VIEW, cambiar entre voz y chat y guardar el historial local. Para conversar, pega tu API key de Gemini en Ajustes y pulsa CONECTAR GEMINI. La memoria avanzada y la investigación web requieren el servidor opcional. El correo real y el control de dispositivos aún no están conectados.');default:return null}}
 async function directGeminiChat(){
  if(!GEMINI_KEY)throw new Error('Primero conecta tu API key de Gemini en Ajustes.');
@@ -384,6 +410,9 @@ $('diagnoseProject').addEventListener('click',diagnoseLastProject);
 $('createWorkspace').addEventListener('click',async()=>{try{await createCodeWorkspace()}catch(e){$('workspaceStatus').textContent='No conectado: '+e.message}});
 $('runTerminal').addEventListener('click',async()=>{try{await runRemoteTerminal()}catch(e){$('terminalOutput').textContent='Error: '+e.message}});
 $('runDeviceDiagnostics').addEventListener('click',runBrowserDiagnostics);
+$('viewMemory').addEventListener('click',async()=>{try{await viewLongTermMemory()}catch(e){$('memoryList').textContent='Error: '+e.message}});
+$('previewProject').addEventListener('click',async()=>{try{await previewLastProject()}catch(e){notify(e.message)}});
+$('analyseDiagnosticReport').addEventListener('click',async()=>{try{await analyseDiagnosticReport()}catch(e){notify(e.message)}});
 $('gevBtn').addEventListener('click',openGlobe);$('gevClose').addEventListener('click',closeGlobe);$('micBtn').addEventListener('click',()=>active?stopMic():startMic());$('chatBtn').addEventListener('click',()=>setChat(!document.body.classList.contains('chat-mode')));$('voiceBtn').addEventListener('click',()=>setChat(false));$('settingsBtn').addEventListener('click',()=>setSettings(!$('settings').classList.contains('open')));
 $('composer').addEventListener('submit',e=>{e.preventDefault();const input=$('messageInput');process(input.value);input.value=''});
 $('saveApi').addEventListener('click',()=>{let value=$('apiUrl').value.trim();if(value&&!/^https?:\/\//i.test(value)){notify('La URL debe comenzar por http:// o https://');return}if(value.endsWith('/'))value=value.slice(0,-1);API_BASE=value;API_TOKEN=$('apiToken').value.trim();try{localStorage.setItem('jarvis-g.apiBaseUrl',value);localStorage.setItem('jarvis-g.apiToken',API_TOKEN)}catch(e){}notify(value&&API_TOKEN?'Conexión privada guardada.':'Falta URL o token privado.');modelVerified=false;setState('STANDBY')});
