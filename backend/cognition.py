@@ -16,7 +16,8 @@ un una unas uno unos y ya the and for with you your are
 """.split())
 
 SYNONYMS = {
-    "archivo": "fichero", "archivos": "fichero", "ficheros": "fichero",\n    "recuerde": "memoria", "recuerda": "memoria", "recuerdan": "memoria",
+    "archivo": "fichero", "archivos": "fichero", "ficheros": "fichero",
+    "recuerde": "memoria", "recuerda": "memoria", "recuerdan": "memoria",
     "recordar": "memoria", "recuerdos": "memoria", "recuerdo": "memoria",
     "programar": "codigo", "programacion": "codigo", "desarrollar": "codigo",
     "arreglar": "corregir", "reparar": "corregir", "depurar": "corregir",
