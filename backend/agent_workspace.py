@@ -252,3 +252,47 @@ def run_terminal_command(workspace_id: str, command: str, confirm_execution: boo
             if command in CODE_EXECUTION_COMMANDS else None
         ),
     }
+
+
+def sync_project_files(workspace_id: str, files: list[dict]) -> dict:
+    """Copy an explicitly selected local project snapshot into an isolated Git workspace."""
+    _workspace_path(workspace_id)
+    if not isinstance(files, list) or not files or len(files) > 100:
+        raise WorkspaceError("Envía entre 1 y 100 archivos por sincronización.")
+    prepared = []
+    seen = set()
+    total_bytes = 0
+    for item in files:
+        if not isinstance(item, dict):
+            raise WorkspaceError("Formato de archivo no válido.")
+        relative = str(item.get("path") or "")
+        body = item.get("content")
+        if not isinstance(body, str):
+            raise WorkspaceError("El contenido de cada archivo debe ser texto.")
+        root = _workspace_path(workspace_id)
+        target = _safe_file(root, relative)
+        if relative in seen:
+            raise WorkspaceError("La sincronización contiene rutas duplicadas.")
+        seen.add(relative)
+        size = len(body.encode("utf-8"))
+        if size > MAX_FILE_BYTES:
+            raise WorkspaceError("Un archivo supera el límite de 200 KB.")
+        total_bytes += size
+        if total_bytes > 2_000_000:
+            raise WorkspaceError("El proyecto supera el límite total de 2 MB por sincronización.")
+        if target.exists() and not target.is_file():
+            raise WorkspaceError("Una ruta de destino no es un archivo normal.")
+        prepared.append((relative, body))
+    written = []
+    try:
+        for relative, body in prepared:
+            result = write_file(workspace_id, relative, body)
+            written.append(result["path"])
+    except WorkspaceError as exc:
+        raise WorkspaceError(f"Sincronización parcial: {len(written)} archivos escritos. {exc}") from exc
+    return {
+        "synced": len(written),
+        "files": written,
+        "bytes": total_bytes,
+        "note": "Copiados al workspace remoto aislado; no se ha hecho commit ni push.",
+    }
