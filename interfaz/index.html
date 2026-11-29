@@ -22,6 +22,9 @@ main{height:calc(100dvh - 58px);display:grid;grid-template-columns:minmax(125px,
 .state{margin:12px 0 3px;color:#b8faff;letter-spacing:.22em;font:11px ui-monospace,monospace;text-transform:uppercase}.hint{color:var(--muted);font-size:11px;text-align:center;max-width:90%;min-height:18px}
 .controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:17px}.controls button{font:11px ui-monospace,monospace;letter-spacing:.04em}.controls button[aria-pressed=true]{background:#14506a;box-shadow:0 0 14px #23d9ff55}
 #gevPanel{display:none;position:fixed;inset:10px;background:#020a12;border:1px solid #53eaff;border-radius:12px;z-index:20;box-shadow:0 0 45px #12cfff45;overflow:hidden}#gevPanel.open{display:flex;flex-direction:column}#gevPanel header{height:48px;flex:0 0 48px;padding:0 12px}#gevPanel .gev-actions{display:flex;gap:8px}#gevFrame{border:0;display:block;flex:1;min-height:0;width:100%;height:auto;background:#030b13}#gevFallback{padding:9px 14px;color:#a8d7e3;font-size:12px;background:#071b29;border-top:1px solid #286276}#gevFallback a{color:#8ff4ff}
+
+#browserPanel{display:none;position:fixed;inset:10px;z-index:22;background:#03101b;border:1px solid #53eaff;border-radius:12px;box-shadow:0 0 45px #12cfff45;overflow:auto;padding:16px}#browserPanel.open{display:block}#browserPanel h2{margin:0;color:#a6f7ff;font-size:13px;letter-spacing:.16em;font-weight:600}#browserPanel .browser-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}#browserPanel .browser-search{display:flex;gap:8px;margin:12px 0}#browserPanel input{min-width:0;flex:1;background:#06101a;border:1px solid #33788b;border-radius:6px;padding:12px;color:var(--ink)}#browserPanel .browser-sites{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#browserPanel .browser-sites button{min-width:90px}#browserPanel .browser-muted{color:#8ebac6;font-size:11px}#browserStatus{color:#9befff;font-size:11px;margin:10px 0}#browserResults{display:grid;gap:9px}#browserHistory{display:grid;gap:6px;margin-top:8px}#browserHistory a{color:#8fefff;font-size:11px;overflow-wrap:anywhere}.browser-result{padding:12px;background:#082334;border:1px solid #286276;border-radius:8px}.browser-result a{color:#a6f7ff;font-weight:650}.browser-result p{font-size:12px;color:#d0e8ed;margin:6px 0}.browser-result small{font-size:10px;color:#80aebb;overflow-wrap:anywhere}
+@media(max-width:700px){#browserPanel{inset:5px;padding:12px}#browserPanel .browser-search{flex-wrap:wrap}#browserPanel .browser-search input{flex-basis:100%}}
 #chat{display:none;position:fixed;right:14px;top:72px;bottom:15px;width:min(430px,45vw);padding:15px;background:#061521f5;border:1px solid #54dfffa8;border-radius:12px;box-shadow:0 0 35px #0bd4ff25;backdrop-filter:blur(14px);z-index:4;flex-direction:column}
 body.chat-mode #chat{display:flex}body.chat-mode .stage{transform:translateX(-15%) scale(.76)}body.chat-mode .side{opacity:.35}
 #chat h2,#settings h2{font-size:12px;letter-spacing:.16em;color:#9df7ff;font-weight:500;margin:0 0 7px}.small{font-size:10px;color:#80aebb}
@@ -41,12 +44,23 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <section class="stage" id="stage">
 <div class="core-wrap" id="coreWrap" aria-label="Núcleo holográfico"><div class="tickring"></div><div class="ring"></div><div class="core"><div class="logo"><b>J.A.R.V.I.S</b><small>PERSONAL AI SYSTEM</small></div></div><i class="orbit"></i></div>
 <div class="state" id="state" aria-live="polite">STANDBY</div><div class="hint" id="hint">Consola local preparada. Activa el micrófono o abre el chat.</div>
-<div class="controls"><button id="micBtn" type="button">ACTIVAR MICRÓFONO</button><button id="chatBtn" type="button" aria-pressed="false">PONER CHAT</button><button id="voiceBtn" type="button">VOLVER A VOZ</button><button id="imageBtn" type="button" aria-pressed="false">IMÁGENES: NO</button><button id="gevBtn" type="button">GOD'S EYE</button><button id="settingsBtn" type="button" aria-expanded="false">AJUSTES</button></div>
+<div class="controls"><button id="micBtn" type="button">ACTIVAR MICRÓFONO</button><button id="chatBtn" type="button" aria-pressed="false">PONER CHAT</button><button id="voiceBtn" type="button">VOLVER A VOZ</button><button id="imageBtn" type="button" aria-pressed="false">IMÁGENES: NO</button><button id="gevBtn" type="button">GOD'S EYE</button><button id="browserBtn" type="button">NAVEGADOR</button><button id="settingsBtn" type="button" aria-expanded="false">AJUSTES</button></div>
 <div id="images" aria-live="polite">Área de imágenes. La búsqueda de imágenes todavía no está conectada.</div>
 </section>
 <aside class="side right">AUDIO ENGINE<br><strong>BROWSER SPEECH</strong><br>VOICE: SYSTEM SPANISH<br>AI ENGINE: GEMINI API<br>NO API KEYS STORED</aside>
 </main>
 <section id="gevPanel" aria-label="GOD'S EYE VIEW" aria-hidden="true"><header><div class="brand">J.A.R.V.I.S / GOD'S EYE VIEW</div><div class="gev-actions"><a id="gevOpenTab" href="http://localhost:4173/" target="_blank" rel="noopener noreferrer" style="color:#9df7ff;font-size:11px">ABRIR APARTE ↗</a><button id="gevClose" type="button">CERRAR</button></div></header><iframe id="gevFrame" title="GOD'S EYE VIEW" loading="lazy" referrerpolicy="no-referrer"></iframe><div id="gevFallback">Para mostrar el globo aquí, el servidor de GOD'S EYE VIEW debe estar ejecutándose. Consulta <a href="https://github.com/bilawalsidhu/gods-eye-view" target="_blank" rel="noopener noreferrer">el repositorio oficial</a> y la guía de integración.</div></section>
+<section id="browserPanel" aria-label="Buscador web de J.A.R.V.I.S" aria-hidden="true">
+ <div class="browser-top"><h2>J.A.R.V.I.S / NAVEGADOR WEB</h2><button id="browserClose" type="button">CERRAR</button></div>
+ <div class="browser-muted">Busca páginas oficiales y abre resultados en pestañas del navegador. Las webs que impiden mostrarse dentro de otras aplicaciones se abrirán aparte.</div>
+ <div class="browser-search"><input id="browserQuery" type="text" autocomplete="off" placeholder="Buscar en Internet o escribir una dirección web…" aria-label="Buscar o escribir dirección"><button id="browserSearch" type="button">BUSCAR</button><button id="browserOpenAddress" type="button">ABRIR DIRECCIÓN</button></div>
+ <div class="browser-sites" id="browserSites">
+  <button type="button" data-url="https://www.nasa.gov/">NASA</button><button type="button" data-url="https://www.wikipedia.org/">WIKIPEDIA</button><button type="button" data-url="https://github.com/">GITHUB</button><button type="button" data-url="https://www.bbc.com/">BBC</button><button type="button" data-url="https://www.google.com/">GOOGLE</button><button type="button" data-url="https://duckduckgo.com/">DUCKDUCKGO</button>
+ </div>
+ <div id="browserStatus" aria-live="polite">Buscador preparado. Escribe una consulta o elige una web oficial.</div>
+ <div id="browserResults"></div>
+ <h2 style="margin-top:18px">PÁGINAS ABIERTAS</h2><div id="browserHistory"><p class="browser-muted">Tus páginas abiertas aparecerán aquí durante esta sesión.</p></div>
+</section>
 <section id="chat" aria-label="Conversación">
 <h2>CONVERSACIÓN / TRANSCRIPCIÓN</h2><div class="small">Historial guardado en este dispositivo. Gemini directo o servidor opcional.</div>
 <div id="messages" role="log" aria-live="polite"></div>
@@ -122,6 +136,7 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 </section>
 <div id="toast" role="status"></div>
 <footer>J.A.R.V.I.S · GEMINI DIRECT API · HISTORIAL LOCAL</footer>
+<script src="./browser.js"></script>
 <script>
 (()=> {
 'use strict';
@@ -527,7 +542,7 @@ async function directGeminiChat(){
   });
  }catch(error){return answer;}
 }
-async function process(raw){const text=String(raw||'').trim();if(!text)return;addMessage('TÚ',text);if(classify(text)==='organize-files'){await organizeStudyFiles();return}
+async function process(raw){const text=String(raw||'').trim();if(!text)return;addMessage('TÚ',text);if(window.JARVIS_BROWSER&&window.JARVIS_BROWSER.matches(text)){const openOnly=/^(?:jarvis[, ]*)?(?:abre|abrir|muestra|muestrame) (?:tu )?(?:navegador|buscador)$/i.test(text);window.JARVIS_BROWSER.open();if(!openOnly){const query=text.replace(/^(?:jarvis[, ]*)?busca(?:r)?(?: en internet)?\s*/i,'').trim();if(query)await window.JARVIS_BROWSER.search(query);}const browserReply=openOnly?'He abierto mi navegador. Puedes buscar o introducir una dirección.':'He preparado la búsqueda en mi navegador.';addMessage('JARVIS',browserReply);speak(browserReply);return}if(classify(text)==='organize-files'){await organizeStudyFiles();return}
 const projectRequest=text.match(/^(?:jarvis[, ]*)?(?:créame|creame|crea|hazme|construye|desarrolla|programa)\s+(?:un proyecto|una aplicación|una app|una web|un programa)\s*(?:de|para|que haga)?\s*(.+)$/i);
 if(projectRequest){try{await createProject(projectRequest[1]);}catch(e){const msg='No he podido crear el proyecto: '+e.message;addMessage('SISTEMA',msg);speak(msg);setState('ERROR');}return}
 if(/^(?:jarvis[, ]*)?(?:diagnostica|revisa|analiza)\s+(?:el )?(?:último )?proyecto/i.test(text)){await diagnoseLastProject();return}const remember=text.match(/^recuerda(?:me)?\s+(.+)$/i);if(remember&&API_BASE&&API_TOKEN){try{await saveLongTermMemory(remember[1]);const answer='Lo he guardado en tu memoria permanente.';addMessage('JARVIS',answer);speak(answer)}catch(e){const answer='No he podido guardar ese recuerdo: '+e.message;addMessage('SISTEMA',answer);speak(answer)}return}const command=handleCommand(text);if(command){addMessage('JARVIS',command);speak(command);return}
