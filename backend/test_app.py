@@ -300,3 +300,33 @@ def test_terminal_command_runs_without_shell_and_returns_bounded_output(tmp_path
     finally:
         import shutil
         shutil.rmtree(root, ignore_errors=True)
+
+
+def test_project_sync_endpoint_requires_auth_and_syncs_to_workspace(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    from agent_workspace import WORKSPACE_ROOT
+    workspace_id = "c" * 32
+    root = WORKSPACE_ROOT / workspace_id
+    root.mkdir(parents=True, exist_ok=True)
+    (root / ".git").mkdir(exist_ok=True)
+    try:
+        denied = client.put(f"/v1/code/workspaces/{workspace_id}/sync", json={
+            "files": [{"path": "src/main.py", "content": "print('hello')"}]
+        })
+        assert denied.status_code == 401
+        result = client.put(f"/v1/code/workspaces/{workspace_id}/sync", headers=AUTH, json={
+            "files": [
+                {"path": "src/main.py", "content": "print('hello')"},
+                {"path": "README.md", "content": "Synced project"},
+            ]
+        })
+        assert result.status_code == 200
+        assert result.json()["synced"] == 2
+        assert (root / "src/main.py").read_text() == "print('hello')"
+        bad = client.put(f"/v1/code/workspaces/{workspace_id}/sync", headers=AUTH, json={
+            "files": [{"path": "../outside.txt", "content": "no"}]
+        })
+        assert bad.status_code == 422
+    finally:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
