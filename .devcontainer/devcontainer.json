@@ -4,16 +4,25 @@
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
       "version": "24.14.0"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
     }
   },
-  "postCreateCommand": "npm --prefix \"GOD'S EYE VIEW\" ci",
+  "postCreateCommand": "npm --prefix \"GOD'S EYE VIEW\" ci && python -m pip install -r backend/requirements.txt",
   "postStartCommand": "bash .devcontainer/start-codespace.sh",
   "forwardPorts": [
-    4173
+    4173,
+    8000
   ],
   "portsAttributes": {
     "4173": {
       "label": "J.A.R.V.I.S + GOD'S EYE VIEW",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    },
+    "8000": {
+      "label": "J.A.R.V.I.S API",
       "onAutoForward": "notify",
       "visibility": "private"
     }
