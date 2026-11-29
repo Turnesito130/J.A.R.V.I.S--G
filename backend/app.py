@@ -353,6 +353,39 @@ async def check_provider():
             answer = data["choices"][0]["message"]["content"]
             if not isinstance(answer, str) or not answer.strip():
                 raise ValueError("Respuesta vacía del proveedor")
+            if task["complex"]:
+                # A second, bounded quality pass checks coverage and unsupported claims.
+                # If the reviewer is unavailable, preserve the original answer.
+                review_payload = {
+                    "model": MODEL_NAME,
+                    "messages": [
+                        {"role": "system", "content": (
+                            "Eres el revisor de calidad de J.A.R.V.I.S. Revisa la respuesta frente a la petición, "
+                            "el historial y el contexto proporcionado. Detecta omisiones, contradicciones, cálculos "
+                            "incorrectos y afirmaciones no respaldadas. Devuelve una versión final mejorada en español. "
+                            "No inventes datos ni fuentes, no añadas pasos no solicitados y no reveles razonamiento privado. "
+                            "Si la respuesta original ya es correcta y completa, devuélvela sin cambios."
+                        )},
+                        {"role": "user", "content": (
+                            "PETICIÓN:\\n" + req.message + "\\n\\nCONTEXTO Y RESPUESTA PROPUESTA:\\n" +
+                            json.dumps({"history": history[-10:], "context": research_context,
+                                        "draft": answer}, ensure_ascii=False)[:18000]
+                        )},
+                    ],
+                    "temperature": 0.1,
+                }
+                try:
+                    review = await client.post(
+                        f"{MODEL_BASE_URL}/chat/completions",
+                        json=review_payload,
+                        headers={"Authorization": f"Bearer {MODEL_API_KEY}"},
+                    )
+                    review.raise_for_status()
+                    reviewed = review.json()["choices"][0]["message"]["content"]
+                    if isinstance(reviewed, str) and reviewed.strip():
+                        answer = reviewed.strip()
+                except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+                    pass
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"Gemini devolvió HTTP {exc.response.status_code}. Revisa la clave, el modelo y los límites del proyecto.") from exc
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
