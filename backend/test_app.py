@@ -144,6 +144,41 @@ def test_cognitive_helpers_rank_and_classify():
     assert classify_task("Investiga el proyecto y compara opciones")["kind"] in ("búsqueda", "planificación")
 
 
+def test_memory_retrieval_excludes_unrelated_recent_items():
+    from cognition import rank_memories
+    memories = [
+        {"id": 1, "content": "El usuario está desarrollando JARVIS y quiere una IA conversacional."},
+        {"id": 2, "content": "Su comida favorita es la pizza."},
+        {"id": 3, "content": "El usuario quiere honestidad absoluta en las respuestas."},
+    ]
+    ranked = rank_memories("cómo mejorar el cerebro conversacional de JARVIS", memories)
+    assert ranked
+    assert ranked[0]["id"] == 1
+    assert 2 not in [item["id"] for item in ranked]
+
+
+def test_intent_detection_understands_current_information_requests():
+    assert classify_task("¿Qué ha pasado hoy en tecnología?")["needs_web"] is True
+    assert classify_task("Investiga opciones de modelos Gemini")["needs_web"] is True
+    assert classify_task("Explícame qué es una red neuronal")["needs_web"] is False
+
+
+def test_conversation_prompt_and_longer_history_are_sent_to_gemini(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(jarvis.httpx, "AsyncClient", FakeAsyncClient)
+    for index in range(24):
+        response = client.post("/v1/chat", headers=AUTH, json={
+            "conversation_id": "long-context",
+            "message": f"Mensaje de contexto {index}",
+        })
+        assert response.status_code == 200
+    sent = FakeAsyncClient.last_payload["messages"]
+    assert sent[0]["role"] == "system"
+    assert "Mantén el hilo entre turnos" in sent[0]["content"]
+    assert any("Mensaje de contexto 0" in item["content"] for item in sent if item["role"] == "user")
+    assert len([item for item in sent if item["role"] == "user"]) >= 20
+
+
 def test_initial_project_memories_are_seeded_once(tmp_path, monkeypatch):
     client = setup_env(tmp_path, monkeypatch)
     first = client.get("/v1/memories", headers=AUTH)
