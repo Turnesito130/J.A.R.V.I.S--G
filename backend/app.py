@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from cognition import classify_task, rank_memories
 from research import search_web
 from tools import run_tool
-from agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS
+from agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS, sync_project_files
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
 MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
@@ -137,6 +137,15 @@ class TerminalRequest(BaseModel):
     confirm_execution: bool = False
 
 
+class ProjectSyncFile(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+    content: str = Field(max_length=200000)
+
+
+class ProjectSyncRequest(BaseModel):
+    files: list[ProjectSyncFile] = Field(min_length=1, max_length=100)
+
+
 class ChatResponse(BaseModel):
     conversation_id: str
     answer: str
@@ -173,6 +182,14 @@ def code_read_file(workspace_id: str, req: WorkspaceFileRequest):
 def code_write_file(workspace_id: str, req: WorkspaceWriteRequest):
     try:
         return write_file(workspace_id, req.path, req.content)
+    except WorkspaceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.put("/v1/code/workspaces/{workspace_id}/sync", dependencies=[Depends(require_token)])
+def code_sync_project(workspace_id: str, req: ProjectSyncRequest):
+    try:
+        return sync_project_files(workspace_id, [item.model_dump() for item in req.files])
     except WorkspaceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
