@@ -551,15 +551,21 @@ async def chat(req: ChatRequest):
                     "messages": [
                         {"role": "system", "content": (
                             "Eres el revisor de calidad de J.A.R.V.I.S. Revisa la respuesta frente a la petición, "
-                            "el historial y el contexto proporcionado. Detecta omisiones, contradicciones, cálculos "
-                            "incorrectos y afirmaciones no respaldadas. Devuelve una versión final mejorada en español. "
-                            "No inventes datos ni fuentes, no añadas pasos no solicitados y no reveles razonamiento privado. "
+                            "el historial, los recuerdos relevantes y el contexto de fuentes. Primero identifica cada "
+                            "requisito explícito del usuario y comprueba que la respuesta lo cubre; detecta también "
+                            "referencias mal interpretadas, omisiones, contradicciones, cálculos, fechas o unidades "
+                            "incorrectas y afirmaciones no respaldadas. Conserva los detalles correctos y mejora solo "
+                            "lo necesario. Si falta un dato esencial, formula una sola pregunta concreta. "
+                            "No inventes hechos, resultados ni fuentes, no conviertas estimaciones en certezas, "
+                            "no añadas pasos no solicitados y no reveles razonamiento privado. "
+                            "Devuelve una respuesta final natural en español, proporcionada a la petición. "
                             "Si la respuesta original ya es correcta y completa, devuélvela sin cambios."
                         )},
                         {"role": "user", "content": (
                             "PETICIÓN:\\n" + req.message + "\\n\\nCONTEXTO Y RESPUESTA PROPUESTA:\\n" +
-                            json.dumps({"history": history[-10:], "context": research_context,
-                                        "draft": answer}, ensure_ascii=False)[:18000]
+                            json.dumps({"history": history[-12:], "relevant_memories": memory_context,
+                                        "research_context": research_context,
+                                        "task_type": task["kind"], "draft": answer}, ensure_ascii=False)[:18000]
                         )},
                     ],
                     "temperature": 0.1,
