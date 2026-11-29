@@ -1,0 +1,5 @@
+Upstream: https://github.com/bilawalsidhu/gods-eye-view
+Pinned commit: 3e3e499d7b5a6e40fcae3c4656f2f60838184b59
+Vendored directory: GOD'S EYE VIEW/
+The upstream source files are copied without source-code modifications.
+See GOD'S EYE VIEW/LICENSE and GOD'S EYE VIEW/DATA_SOURCES.md.
