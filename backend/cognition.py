@@ -25,11 +25,19 @@ def normalize(value: str) -> str:
 
 
 def tokens(value: str) -> list[str]:
-    return [
-        token for token in re.findall(r"[a-z0-9]{2,}", normalize(value))
-        if token not in STOPWORDS
-    ]
-
+    result = []
+    for token in re.findall(r"[a-z0-9]{2,}", normalize(value)):
+        if token in STOPWORDS:
+            continue
+        # Small Spanish morphology/synonym normalization for common inflections.
+        if token.startswith("honest"):
+            token = "honestidad"
+        elif len(token) > 5 and token.endswith("es"):
+            token = token[:-2]
+        elif len(token) > 4 and token.endswith("s"):
+            token = token[:-1]
+        result.append(token)
+    return result
 
 def rank_memories(query: str, memories: list[dict], limit: int = 8) -> list[dict]:
     """Rank memories by lexical relevance; never pad with unrelated memories."""
