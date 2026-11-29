@@ -73,3 +73,16 @@ def test_file_size_limit_is_enforced(tmp_path, monkeypatch):
     (repo / "large.txt").write_text("x" * (agent.MAX_FILE_BYTES + 1))
     with pytest.raises(agent.WorkspaceError, match="200 KB"):
         agent.read_file(workspace_id, "large.txt")
+
+@pytest.mark.parametrize("repository", ["../repo", "./repo", "owner/.."])
+def test_invalid_repository_segments_are_rejected(monkeypatch, repository):
+    monkeypatch.setattr(agent, "GITHUB_TOKEN", "test-token")
+    with pytest.raises(agent.WorkspaceError, match="propietario/repositorio"):
+        agent.create_workspace(repository)
+
+
+@pytest.mark.parametrize("branch", ["--upload-pack=bad", "../main", "main/"])
+def test_invalid_base_branch_is_rejected(monkeypatch, branch):
+    monkeypatch.setattr(agent, "GITHUB_TOKEN", "test-token")
+    with pytest.raises(agent.WorkspaceError, match="rama"):
+        agent.create_workspace("owner/repo", branch)
