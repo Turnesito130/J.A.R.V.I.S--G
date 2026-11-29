@@ -71,6 +71,27 @@ Todas las rutas salvo `/health` requieren `Authorization: Bearer <JARVIS_API_TOK
 
 El endpoint de utilidades no ejecuta Python ni comandos de shell arbitrarios. La calculadora analiza una AST aritmética restringida; rechaza funciones, imports, acceso a archivos y shell.
 
+## J.A.R.V.I.S Code — primera fase
+
+El módulo `agent_workspace.py` incorpora la primera capa real de trabajo sobre proyectos:
+
+- Clona un repositorio GitHub en un espacio de trabajo privado del servidor.
+- Crea una rama local independiente `jarvis/work-...`; no modifica ni publica cambios en la rama original.
+- Lista archivos, lee y modifica archivos de texto y muestra el diff.
+- Bloquea rutas fuera del workspace, enlaces simbólicos, `.git`, archivos de entorno/credenciales y archivos grandes.
+- Requiere `JARVIS_GITHUB_TOKEN` como secreto del servidor para acceder a repositorios.
+
+Variables adicionales:
+
+```bash
+JARVIS_GITHUB_TOKEN=TOKEN_GITHUB_PRIVADO
+JARVIS_WORKSPACE_ROOT=./jarvis-workspaces
+```
+
+Endpoints autenticados: `POST /v1/code/workspaces`, `GET /v1/code/workspaces/{id}/files`, `POST /v1/code/workspaces/{id}/file/read`, `PUT /v1/code/workspaces/{id}/file` y `GET /v1/code/workspaces/{id}/diff`.
+
+**Límites de esta fase:** todavía no ejecuta terminal ni pruebas, no hace commits ni push, y no está conectado al chat de Gemini como bucle autónomo. La ejecución de código requiere un sandbox aislado; no se ejecutará código de repositorios arbitrarios directamente en el proceso del backend.
+
 ## Correo
 
 El módulo independiente `correo/` implementa borrador, lectura completa en voz alta, verificación exacta del destinatario, aprobación ligada a la versión y clave idempotente para reintentos. Sus pruebas se ejecutan en CI. OAuth de Gmail y un adaptador real de envío NO están conectados; la interfaz mantiene el envío desactivado.
