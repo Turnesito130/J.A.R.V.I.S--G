@@ -71,8 +71,6 @@ def create_workspace(repository: str, base_branch: str | None = None) -> dict:
         or not re.fullmatch(r"[A-Za-z0-9_./-]+", base_branch)
     ):
         raise WorkspaceError("Nombre de rama no válido.")
-    if not GITHUB_TOKEN:
-        raise WorkspaceError("Falta configurar JARVIS_GITHUB_TOKEN en el servidor.")
     WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
     workspace_id = uuid.uuid4().hex
     target = WORKSPACE_ROOT / workspace_id
