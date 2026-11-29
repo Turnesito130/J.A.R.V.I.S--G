@@ -79,8 +79,20 @@ footer{position:fixed;bottom:5px;left:0;right:0;text-align:center;font:9px ui-mo
 <div class="small" id="projectStatus" aria-live="polite">Ninguna carpeta de proyectos autorizada.</div>
 <div class="composer"><button id="diagnoseProject" type="button">DIAGNOSTICAR ÚLTIMO PROYECTO</button></div>
 <div class="small">Diagnóstico local: estructura, archivos vacíos, HTML y sintaxis JavaScript básica. Todavía no ejecuta el proyecto ni sustituye una terminal real.</div>
-<div class="setting"><strong>TERMINAL Y ENTORNO DE DESARROLLO</strong></div>
-<div class="small">La terminal no puede abrirse directamente desde una página local del navegador. Requiere un backend remoto aislado; JARVIS no ejecutará comandos en tu dispositivo desde esta versión.</div>
+<div class="setting"><strong>J.A.R.V.I.S CODE · TERMINAL REMOTA</strong></div>
+<div class="small">Conecta el servidor privado configurado en la parte superior. Escribe un repositorio tuyo de GitHub para crear un espacio de trabajo separado.</div>
+<div class="composer"><input id="workspaceRepo" placeholder="usuario/repositorio" aria-label="Repositorio GitHub"></div>
+<div class="composer"><button id="createWorkspace" type="button">CREAR ESPACIO DE TRABAJO</button></div>
+<div class="small" id="workspaceStatus" aria-live="polite">Ningún espacio de trabajo conectado.</div>
+<div class="setting"><label for="terminalCommand">Comando permitido</label><select id="terminalCommand">
+<option value="pwd">pwd · ubicación</option><option value="list">list · archivos</option><option value="git_status">git status</option><option value="git_diff_stat">git diff --stat</option><option value="python_version">python --version</option><option value="node_version">node --version</option><option value="npm_version">npm --version</option><option value="python_compile">python compileall</option><option value="pytest">pytest</option><option value="npm_test">npm test</option><option value="npm_build">npm run build</option></select></div>
+<label class="setting">Confirmo ejecutar código del proyecto (para pruebas/compilación) <input id="terminalConfirm" type="checkbox"></label>
+<div class="composer"><button id="runTerminal" type="button">EJECUTAR EN TERMINAL REMOTA</button></div>
+<pre id="terminalOutput" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#020b12;padding:9px;border:1px solid #286276">La terminal solo funciona en un backend alojado dentro de GitHub Codespaces y activado expresamente. No es una terminal del Chromebook.</pre>
+<div class="setting"><strong>DIAGNÓSTICO DEL DISPOSITIVO</strong></div>
+<div class="small">Comprueba las capacidades visibles del navegador sin enviar estos datos al servidor. Para el diagnóstico de hardware oficial abre la aplicación de ChromeOS.</div>
+<div class="composer"><button id="runDeviceDiagnostics" type="button">ANALIZAR NAVEGADOR Y DISPOSITIVO</button><a href="chrome://diagnostics" target="_blank" rel="noopener noreferrer" style="color:#9df7ff;font-size:11px;align-self:center">ABRIR DIAGNÓSTICO CHROMEOS ↗</a></div>
+<pre id="deviceDiagnosticOutput" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#020b12;padding:9px;border:1px solid #286276">Diagnóstico aún no ejecutado.</pre>
 <div class="setting"><label for="memoryText">Guardar un recuerdo en la memoria permanente</label></div><div class="composer"><input id="memoryText" type="text" maxlength="4000" placeholder="Recuerda que…"><button id="saveMemory" type="button">GUARDAR</button></div>
 <div class="composer"><button id="importKaren" type="button">IMPORTAR COPIA DE MEMORIA DE KAREN</button><input id="memoryFile" type="file" accept="application/json,.json" hidden></div>
 <div class="small">Importa el JSON exportado desde Karen/E.D. Las claves y ajustes no se importan.</div><div class="small">La voz masculina depende de las voces instaladas en ChromeOS; no se puede garantizar por código.</div>
@@ -101,6 +113,7 @@ let GEMINI_MODEL='gemini-3.8-flash';
 let studyFolderHandle=null;
 let projectRootHandle=null;
 let lastGeneratedProject=null;
+let codeWorkspaceId=localStorage.getItem('jarvis-g.workspaceId')||'';
 const authHeaders=()=>({'Content-Type':'application/json','Authorization':'Bearer '+API_TOKEN});
 let conversationId=localStorage.getItem('jarvis-g.conversation')||('jarvis-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)));
 try{localStorage.setItem('jarvis-g.conversation',conversationId)}catch(e){}
@@ -298,6 +311,49 @@ async function diagnoseLastProject(){
  catch(e){const msg='No pude completar el diagnóstico: '+e.message;addMessage('SISTEMA',msg);speak(msg)}
  finally{setState('STANDBY')}
 }
+async function createCodeWorkspace(){
+ if(!API_BASE||!API_TOKEN)throw new Error('Configura primero la URL y el token del servidor.');
+ const repository=$('workspaceRepo').value.trim();
+ if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository))throw new Error('Escribe el repositorio como usuario/nombre.');
+ $('workspaceStatus').textContent='Clonando repositorio y creando una rama aislada…';
+ const response=await fetch(API_BASE+'/v1/code/workspaces',{method:'POST',headers:authHeaders(),body:JSON.stringify({repository})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
+ codeWorkspaceId=data.workspace_id;localStorage.setItem('jarvis-g.workspaceId',codeWorkspaceId);
+ $('workspaceStatus').textContent='Conectado: '+data.repository+' · rama '+data.work_branch+' · ID '+codeWorkspaceId;
+ $('terminalOutput').textContent='Espacio de trabajo creado. La rama original no se modifica.';
+}
+async function runRemoteTerminal(){
+ if(!API_BASE||!API_TOKEN)throw new Error('Configura el servidor privado en Ajustes.');
+ if(!codeWorkspaceId)throw new Error('Crea primero un espacio de trabajo GitHub.');
+ const command=$('terminalCommand').value;
+ const confirmExecution=$('terminalConfirm').checked;
+ $('terminalOutput').textContent='Ejecutando '+command+'…';
+ const response=await fetch(API_BASE+'/v1/code/workspaces/'+encodeURIComponent(codeWorkspaceId)+'/terminal',{method:'POST',headers:authHeaders(),body:JSON.stringify({command,confirm_execution:confirmExecution})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.detail||('HTTP '+response.status));
+ $('terminalOutput').textContent='Comando: '+data.command+'\\nCódigo de salida: '+data.exit_code+(data.timed_out?' (tiempo agotado)':'')+'\\n\\n'+data.output+(data.execution_warning?'\\n\\nAVISO: '+data.execution_warning:'');
+}
+async function runBrowserDiagnostics(){
+ const checks={
+  navegador:navigator.userAgent,
+  plataforma:navigator.platform||'no disponible',
+  contexto_seguro:window.isSecureContext,
+  conexion:navigator.onLine?'conectado':'sin conexión',
+  cpu_hilos:navigator.hardwareConcurrency||'no disponible',
+  memoria_aprox_GB:navigator.deviceMemory||'no expuesta por el navegador',
+  microfono_api:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),
+  camara_y_microfono_api:!!(navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices),
+  selector_de_carpetas:!!window.showDirectoryPicker,
+  almacenamiento_local:!!window.localStorage,
+  voz_salida:!!window.speechSynthesis,
+  reconocimiento_voz:!!(window.SpeechRecognition||window.webkitSpeechRecognition),
+  webgpu:!!(navigator.gpu),
+  nota:'No se leen temperaturas, batería, salud de SSD ni resultados internos de ChromeOS. No se envían estos datos.'
+ };
+ if(navigator.mediaDevices?.enumerateDevices){try{const devices=await navigator.mediaDevices.enumerateDevices();checks.dispositivos_multimedia_detectados=devices.map(d=>d.kind).reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{});}catch(e){checks.dispositivos_multimedia='No accesibles: '+e.message}}
+ $('deviceDiagnosticOutput').textContent=Object.entries(checks).map(([k,v])=>k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\\n');
+}
 function handleCommand(raw){switch(classify(raw)){case'globe':openGlobe();return"Abriendo GOD'S EYE VIEW. Si el servidor está activo, aparecerá el globo aquí.";case'close-globe':closeGlobe();return'He cerrado el globo.';case'chat':setChat(true);return'He abierto el panel de chat.';case'voice':setChat(false);return'He vuelto a la interfaz holográfica.';case'settings':setSettings(true);return'Ajustes abiertos.';case'close-settings':setSettings(false);return'Ajustes cerrados.';case'mute':if('speechSynthesis'in window)speechSynthesis.cancel();return'Entendido. Silencio activado.';case'images-on':setImages(true);save();return'He mostrado el área de imágenes. La búsqueda todavía no está conectada.';case'images-off':setImages(false);save();return'He ocultado el área de imágenes.';case'clear':prefs.messages=[];save();renderMessages();return'He limpiado el historial local.';case'stop-mic':stopMic();return'Micrófono detenido.';case'start-mic':startMic();return'Intentando activar el micrófono.';case'help':return(API_BASE&&API_TOKEN?'Mi cerebro conversacional está configurado para Gemini en el servidor. También tengo memoria persistente, búsqueda web y herramientas matemáticas. Puedo abrir GOD\'S EYE VIEW y cambiar entre voz y chat. El correo real, el control de dispositivos y la programación autónoma aún no están conectados.':'Puedo abrir GOD\'S EYE VIEW, cambiar entre voz y chat y guardar el historial local. Para conversar, pega tu API key de Gemini en Ajustes y pulsa CONECTAR GEMINI. La memoria avanzada y la investigación web requieren el servidor opcional. El correo real y el control de dispositivos aún no están conectados.');default:return null}}
 async function directGeminiChat(){
  if(!GEMINI_KEY)throw new Error('Primero conecta tu API key de Gemini en Ajustes.');
@@ -325,6 +381,9 @@ if(!GEMINI_KEY&&(!API_BASE||!API_TOKEN)){const answer='Falta conectar Gemini en 
 $('chooseStudyFolder').addEventListener('click',chooseStudyFolder);
 $('chooseProjectFolder').addEventListener('click',chooseProjectFolder);
 $('diagnoseProject').addEventListener('click',diagnoseLastProject);
+$('createWorkspace').addEventListener('click',async()=>{try{await createCodeWorkspace()}catch(e){$('workspaceStatus').textContent='No conectado: '+e.message}});
+$('runTerminal').addEventListener('click',async()=>{try{await runRemoteTerminal()}catch(e){$('terminalOutput').textContent='Error: '+e.message}});
+$('runDeviceDiagnostics').addEventListener('click',runBrowserDiagnostics);
 $('gevBtn').addEventListener('click',openGlobe);$('gevClose').addEventListener('click',closeGlobe);$('micBtn').addEventListener('click',()=>active?stopMic():startMic());$('chatBtn').addEventListener('click',()=>setChat(!document.body.classList.contains('chat-mode')));$('voiceBtn').addEventListener('click',()=>setChat(false));$('settingsBtn').addEventListener('click',()=>setSettings(!$('settings').classList.contains('open')));
 $('composer').addEventListener('submit',e=>{e.preventDefault();const input=$('messageInput');process(input.value);input.value=''});
 $('saveApi').addEventListener('click',()=>{let value=$('apiUrl').value.trim();if(value&&!/^https?:\/\//i.test(value)){notify('La URL debe comenzar por http:// o https://');return}if(value.endsWith('/'))value=value.slice(0,-1);API_BASE=value;API_TOKEN=$('apiToken').value.trim();try{localStorage.setItem('jarvis-g.apiBaseUrl',value);localStorage.setItem('jarvis-g.apiToken',API_TOKEN)}catch(e){}notify(value&&API_TOKEN?'Conexión privada guardada.':'Falta URL o token privado.');modelVerified=false;setState('STANDBY')});
