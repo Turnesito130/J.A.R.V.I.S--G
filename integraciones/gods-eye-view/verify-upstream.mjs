@@ -1,36 +1,39 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const root = resolve("integraciones/gods-eye-view/motor");
+const root = resolve("GOD'S EYE VIEW");
+const markerPath = resolve("integraciones/gods-eye-view/UPSTREAM-COMMIT.txt");
 const expected = "3e3e499d7b5a6e40fcae3c4656f2f60838184b59";
 const required = [
   "package.json",
+  "package-lock.json",
   "README.md",
   "LICENSE",
   "DATA_SOURCES.md",
+  "THIRD_PARTY_NOTICES.md",
+  "index.html",
+  "vite.config.js",
   "src",
   "server",
   "public",
   "scripts",
 ];
+let failed = false;
 const fail = (message) => {
+  failed = true;
   console.error(`[GEV VERIFY] FAIL: ${message}`);
-  process.exitCode = 1;
 };
-if (!existsSync(root)) {
-  fail("No existe el submódulo. Ejecuta git submodule update --init --recursive.");
-  process.exit();
-}
+
+if (!existsSync(root)) fail("No existe la carpeta GOD'S EYE VIEW.");
 for (const item of required) {
-  if (!existsSync(resolve(root, item))) fail(`Falta ${item} en el checkout upstream.`);
+  if (!existsSync(resolve(root, item))) fail(`Falta ${item} en la copia vendorizada.`);
 }
-try {
-  const actual = execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  if (actual !== expected) fail(`Commit inesperado: ${actual}; esperado: ${expected}`);
-  else console.log(`[GEV VERIFY] Commit upstream fijado: ${actual}`);
-} catch (error) {
-  fail(`No se pudo leer HEAD del submódulo: ${error.message}`);
+if (!existsSync(markerPath)) {
+  fail("Falta integraciones/gods-eye-view/UPSTREAM-COMMIT.txt.");
+} else {
+  const marker = readFileSync(markerPath, "utf8");
+  if (!marker.includes(expected)) fail("El marcador no fija el commit upstream esperado.");
+  else console.log(`[GEV VERIFY] Commit upstream fijado: ${expected}`);
 }
 try {
   const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
@@ -43,5 +46,6 @@ try {
 } catch (error) {
   fail(`No se pudo validar package.json: ${error.message}`);
 }
-if (process.exitCode) process.exit();
-console.log("[GEV VERIFY] Estructura mínima y pin upstream correctos.");
+if (existsSync(".gitmodules")) fail("Quedó un .gitmodules: la integración debe ser una copia física, no un submódulo.");
+if (failed) process.exit(1);
+console.log("[GEV VERIFY] Copia física, estructura y pin upstream correctos.");
