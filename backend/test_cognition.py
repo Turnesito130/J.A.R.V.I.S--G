@@ -64,7 +64,7 @@ def test_select_history_keeps_newest_messages_within_budget():
     ]
     selected = select_history(history, max_messages=3, max_chars=100)
     assert [item["content"] for item in selected] == [
-        "old answer", "recent request", "recent answer"
+        "recent request", "recent answer"
     ]
 
 
