@@ -8,11 +8,13 @@
   },
   "postCreateCommand": "npm --prefix \"GOD'S EYE VIEW\" ci",
   "postStartCommand": "bash .devcontainer/start-codespace.sh",
-  "forwardPorts": [4173],
+  "forwardPorts": [
+    4173
+  ],
   "portsAttributes": {
     "4173": {
       "label": "J.A.R.V.I.S + GOD'S EYE VIEW",
-      "onAutoForward": "openBrowser",
+      "onAutoForward": "notify",
       "visibility": "private"
     }
   },
