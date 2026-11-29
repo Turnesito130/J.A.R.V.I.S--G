@@ -2,6 +2,21 @@
 
 Backend FastAPI de J.A.R.V.I.S. **Gemini es el cerebro conversacional principal**; la memoria, el historial, la investigación web y las herramientas seguras son módulos propios del proyecto.
 
+## Usarlo directamente desde un ZIP (sin desplegar servidor)
+
+Para una primera conversación con Gemini no necesitas desplegar el backend:
+
+1. Descarga el ZIP de la rama `integracion/reutilizacion-proyectos` desde GitHub y descomprímelo.
+2. Abre `interfaz/index.html` en Chrome o en otro navegador moderno.
+3. Entra en **AJUSTES**, pega tu clave de Google AI Studio en **GEMINI DIRECTO · SIN SERVIDOR** y pulsa **CONECTAR GEMINI**.
+4. Pulsa **PROBAR API**. Si la prueba responde, abre el chat y conversa con J.A.R.V.I.S.
+
+La interfaz llama directamente a la API oficial `generateContent` de Gemini. El modelo inicial es `gemini-3.8-flash` y puedes cambiarlo en el campo Modelo. La clave solo se mantiene en memoria en esa pestaña; al cerrarla tendrás que volver a introducirla. No se escribe en el ZIP, en GitHub ni en localStorage.
+
+**Límites de este modo directo:** requiere Internet y una clave Gemini válida; el uso está sujeto a cuotas y posibles costes del proyecto Google. La conversación e historial se guardan localmente en ese navegador. No activa memoria compartida entre dispositivos, investigación web del backend, herramientas remotas, correo, control de dispositivos ni programación autónoma. La voz depende de las funciones y permisos del navegador. Si el navegador bloquea la petición desde un archivo local (`file://`), la prueba lo mostrará; en ese caso habrá que servir la carpeta localmente o usar el backend opcional.
+
+**Seguridad:** una clave usada desde el navegador no ofrece la protección de un secreto de servidor. Es una modalidad práctica para uso personal en tu propio dispositivo, no para publicar la interfaz en Internet ni compartirla con otras personas. No compartas la clave ni un navegador abierto con la clave cargada.
+
 ## Conectar el cerebro Gemini
 
 La API usa la compatibilidad oficial de Gemini con Chat Completions. No se usa la API de OpenAI: se envían las peticiones directamente a Google con la clave de Gemini.
