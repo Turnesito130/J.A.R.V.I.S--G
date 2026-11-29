@@ -117,3 +117,16 @@ def test_cognitive_helpers_rank_and_classify():
     ])
     assert ranked[0]["id"] == 2
     assert classify_task("Investiga el proyecto y compara opciones")["kind"] in ("búsqueda", "planificación")
+
+
+def test_initial_project_memories_are_seeded_once(tmp_path, monkeypatch):
+    client = setup_env(tmp_path, monkeypatch)
+    first = client.get("/v1/memories", headers=AUTH)
+    assert first.status_code == 200
+    contents = [item["content"] for item in first.json()["memories"]]
+    assert any("honestidad absoluta" in value.lower() for value in contents)
+    assert any("integracion/reutilizacion-proyectos" in value for value in contents)
+    first_count = first.json()["count"]
+    client.delete(f"/v1/memories/{first.json()['memories'][0]['id']}", headers=AUTH)
+    second = client.get("/v1/memories", headers=AUTH)
+    assert second.json()["count"] == first_count - 1
