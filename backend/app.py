@@ -592,11 +592,7 @@ async def chat(req: ChatRequest):
                             "Si la respuesta original ya es correcta y completa, devuélvela sin cambios."
                         )},
                         {"role": "user", "content": (
-                            "PETICIÓN:
-" + req.message + "
-
-CONTEXTO Y RESPUESTA PROPUESTA:
-" +
+                            "PETICIÓN:\n" + req.message + "\n\nCONTEXTO Y RESPUESTA PROPUESTA:\n" +
                             json.dumps({"history": history[-12:], "relevant_memories": memory_context,
                                         "research_context": research_context,
                                         "task_type": task["kind"], "draft": answer}, ensure_ascii=False)[:18000]
