@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from cognition import classify_task, rank_memories, select_history
 from research import search_web
 from tools import run_tool
-from google_workspace import (GoogleWorkspaceError, authorization_url as google_authorization_url, finish_authorization as google_finish_authorization, status as google_status, disconnect as google_disconnect, send_email as google_send_email, list_events as google_list_events, create_event as google_create_event, search_contacts as google_search_contacts, list_drive_files as google_list_drive_files, list_tasks as google_list_tasks, create_task as google_create_task)\nfrom agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS, sync_project_files, _safe_file, _workspace_path
+from google_workspace import (GoogleWorkspaceError, authorization_url as google_authorization_url, finish_authorization as google_finish_authorization, status as google_status, disconnect as google_disconnect, send_email as google_send_email, search_gmail as google_search_gmail, list_events as google_list_events, create_event as google_create_event, search_contacts as google_search_contacts, list_drive_files as google_list_drive_files, list_tasks as google_list_tasks, create_task as google_create_task)\nfrom agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS, sync_project_files, _safe_file, _workspace_path
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
 MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
@@ -668,6 +668,14 @@ async def google_workspace_callback(code: str, state: str, error: str | None = N
 async def google_workspace_disconnect():
     try:
         return await google_disconnect()
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/v1/google/gmail/search", dependencies=[Depends(require_token)])
+async def google_gmail_search(query: str, limit: int = 10):
+    try:
+        return await google_search_gmail(query, limit=limit)
     except GoogleWorkspaceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
