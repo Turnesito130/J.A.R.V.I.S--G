@@ -30,9 +30,11 @@ test('el historial local está acotado y el contenido del usuario se inserta com
   assert.doesNotMatch(html, /innerHTML\s*=/);
 });
 
-test('la interfaz declara honestamente las funciones aún no conectadas', () => {
-  assert.match(html, /todavía no tengo conectado un modelo de inteligencia artificial/i);
-  assert.match(html, /IA NO CONECTADA/);
+test('la interfaz ofrece conexión directa con Gemini y no promete herramientas no conectadas', () => {
+  assert.match(html, /GEMINI DIRECTO · SIN SERVIDOR/i);
+  assert.match(html, /function directGeminiChat\(/);
+  assert.match(html, /generateContent/);
+  assert.match(html, /El correo real, el control de dispositivos y la programación autónoma aún no están conectados/i);
 });
 
 test('GOD\'S EYE tiene entrada integrada y comandos de apertura/cierre', () => {
