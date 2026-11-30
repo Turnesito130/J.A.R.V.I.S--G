@@ -161,6 +161,11 @@ class CodeAgentApplyRequest(BaseModel):
 
 
 
+class GoogleEmailDraftRequest(BaseModel):
+    to: str = Field(min_length=3, max_length=320)
+    topic: str = Field(min_length=3, max_length=2000)
+
+
 class GoogleEmailRequest(BaseModel):
     to: str = Field(min_length=3, max_length=320)
     subject: str = Field(min_length=1, max_length=998)
@@ -681,6 +686,34 @@ async def google_workspace_disconnect():
         return await google_disconnect()
     except GoogleWorkspaceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/google/gmail/draft", dependencies=[Depends(require_token)])
+async def google_gmail_draft(req: GoogleEmailDraftRequest):
+    if not (MODEL_BASE_URL and MODEL_API_KEY and MODEL_NAME):
+        raise HTTPException(status_code=503, detail="Configura Gemini en el servidor para redactar correos.")
+    prompt = ("Redacta un correo en español sobre el siguiente tema: " + req.topic +
+              ". Devuelve exclusivamente JSON válido con las claves subject y body. " +
+              "No cambies ni inventes el destinatario; no añadas afirmaciones no incluidas en el tema.")
+    try:
+        async with httpx.AsyncClient(timeout=45) as client:
+            response = await client.post(
+                f"{MODEL_BASE_URL}/chat/completions",
+                json={"model": MODEL_NAME, "messages": [
+                    {"role": "system", "content": "Eres un asistente que redacta correos claros. Devuelve solo JSON."},
+                    {"role": "user", "content": prompt},
+                ], "temperature": 0.3},
+                headers={"Authorization": f"Bearer {MODEL_API_KEY}"},
+            )
+            response.raise_for_status()
+            raw = response.json()["choices"][0]["message"]["content"]
+        draft = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+        subject, body = str(draft["subject"]).strip(), str(draft["body"]).strip()
+        if not subject or not body:
+            raise ValueError("Borrador vacío")
+        return {"to": req.to, "subject": subject[:998], "body": body[:50000]}
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=502, detail="No se pudo preparar un borrador de correo válido.") from exc
 
 
 @app.get("/v1/google/gmail/search", dependencies=[Depends(require_token)])
