@@ -573,8 +573,8 @@ async function directGeminiChat(){
  }catch(error){return answer;}
 }
 async function handleGoogleEmailCommand(text){
- const first=text.match(/(?:envía|envia|manda|mandar)\\s+(?:un\\s+)?(?:correo|email|mensaje)\\s+(?:sobre|acerca de)\\s+(.+?)\\s+a\\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/i);
- const second=text.match(/(?:envía|envia|manda|mandar)\\s+(?:un\\s+)?(?:correo|email|mensaje)\\s+a\\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})\\s+(?:sobre|acerca de)\\s+(.+)/i);
+ const first=text.match(/(?:envía|envia|manda|mandar)\s+(?:un\s+)?(?:correo|email|mensaje)\s+(?:sobre|acerca de)\s+(.+?)\s+a\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i);
+ const second=text.match(/(?:envía|envia|manda|mandar)\s+(?:un\s+)?(?:correo|email|mensaje)\s+a\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})\s+(?:sobre|acerca de)\s+(.+)/i);
  if(!first&&!second)return false;
  const to=first?first[2]:second[1],topic=first?first[1]:second[2];
  try{
@@ -590,7 +590,7 @@ async function handleGoogleEmailCommand(text){
  return true;
 }
 async function handleGoogleCalendarCommand(text){
- if(!/(?:mi\\s+)?(?:agenda|calendario)/i.test(text)||!/(?:qué tengo|que tengo|muéstrame|muestrame|consulta|revisa|enséñame|enseñame|ver)/i.test(text))return false;
+ if(!/(?:mi\s+)?(?:agenda|calendario)/i.test(text)||!/(?:qué tengo|que tengo|muéstrame|muestrame|consulta|revisa|enséñame|enseñame|ver)/i.test(text))return false;
  try{
   if(!API_BASE||!API_TOKEN)throw new Error('Necesito que configures el servidor privado de J.A.R.V.I.S.');
   const start=new Date(),end=new Date(start.getTime()+7*24*60*60*1000);
