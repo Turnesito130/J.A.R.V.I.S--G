@@ -60,7 +60,7 @@ def _db():
 
 
 def configured():
-    return bool(CLIENT_ID and CLIENT_SECRET and REDIRECT_URI and ENCRYPTION_KEY)
+    return bool(CLIENT_ID and CLIENT_SECRET and REDIRECT_URI and ENCRYPTION_KEY and ALLOWED_EMAIL)
 
 
 def _fernet():
