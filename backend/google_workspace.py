@@ -10,6 +10,7 @@ import os
 import secrets
 import sqlite3
 import time
+from contextlib import contextmanager
 from email.message import EmailMessage
 from urllib.parse import urlencode
 
@@ -25,7 +26,7 @@ ALLOWED_EMAIL = os.getenv("JARVIS_GOOGLE_ALLOWED_EMAIL", "").strip().lower()
 
 SCOPES = [
     "openid", "email", "profile",
-    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.send",\n    "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/contacts.readonly",
     "https://www.googleapis.com/auth/drive.file",
@@ -37,6 +38,7 @@ class GoogleWorkspaceError(Exception):
     pass
 
 
+@contextmanager
 def _db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -46,7 +48,14 @@ def _db():
     conn.execute("""CREATE TABLE IF NOT EXISTS google_workspace_tokens (
         email TEXT PRIMARY KEY, encrypted_token BLOB NOT NULL, updated_at INTEGER NOT NULL
     )""")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def configured():
@@ -214,6 +223,22 @@ async def send_email(to: str, subject: str, body: str, *, approved: bool, email=
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode().rstrip("=")
     return await google_api("POST", "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
                             email=email, json_body={"raw": raw})
+
+
+async def search_gmail(query: str, *, email=None, limit=10):
+    _, listing = await google_api("GET", "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+                                  email=email, params={"q": query, "maxResults": max(1, min(limit, 25))})
+    messages = []
+    for item in listing.get("messages", [])[:25]:
+        _, detail = await google_api("GET", "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + item["id"],
+                                     email=email, params={"format": "metadata",
+                                                          "metadataHeaders": ["From", "To", "Subject", "Date"]})
+        headers = {h["name"].lower(): h["value"] for h in detail.get("payload", {}).get("headers", [])}
+        messages.append({"id": detail.get("id"), "threadId": detail.get("threadId"),
+                         "from": headers.get("from", ""), "to": headers.get("to", ""),
+                         "subject": headers.get("subject", ""), "date": headers.get("date", ""),
+                         "snippet": detail.get("snippet", "")})
+    return {"messages": messages}
 
 
 async def list_events(time_min: str, time_max: str, *, email=None, limit=30):
