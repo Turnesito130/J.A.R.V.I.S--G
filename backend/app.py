@@ -241,9 +241,13 @@ async def code_agent_plan(req: CodeAgentPlanRequest):
                 break
             context_files.append({"path": path, "content": body})
         prompt = (
-            "Tarea solicitada: " + req.task + "\\n\\nArchivos actuales: " +
+            "Tarea solicitada: " + req.task + "
+
+Archivos actuales: " +
             json.dumps(context_files, ensure_ascii=False) +
-            "\\n\\nDevuelve SOLO JSON válido con forma {\"summary\":\"resumen breve\",\"changes\":[{\"path\":\"ruta/archivo.ext\",\"content\":\"contenido completo del archivo\"}]}. "
+            "
+
+Devuelve SOLO JSON válido con forma {\"summary\":\"resumen breve\",\"changes\":[{\"path\":\"ruta/archivo.ext\",\"content\":\"contenido completo del archivo\"}]}. "
             "Propón entre 1 y 8 archivos completos, cambia lo mínimo necesario, conserva el estilo existente, no añadas secretos, claves, archivos .env, ejecutables, scripts de instalación ni comandos destructivos. "
             "No afirmes que has ejecutado pruebas. Si no puedes resolverlo con seguridad, devuelve changes vacío y explica por qué en summary."
         )
@@ -478,7 +482,9 @@ def local_brain_response(message: str, memories: list[dict], task: dict) -> str:
     if any(term in value for term in ("qué recuerdas", "que recuerdas", "qué sabes de mí", "que sabes de mi")):
         if not memories:
             return "Todavía no encuentro recuerdos relacionados con esa pregunta."
-        return "Estos son los recuerdos que he recuperado:\\n" + "\\n".join(f"- {item['content']}" for item in memories)
+        return "Estos son los recuerdos que he recuperado:
+" + "
+".join(f"- {item['content']}" for item in memories)
     if any(term in value for term in ("qué puedes hacer", "que puedes hacer", "ayuda", "capacidades")):
         return "Ahora puedo conservar y recuperar recuerdos, clasificar tareas, buscar páginas web y ejecutar utilidades seguras como cálculos y recuentos. Para conversación generativa avanzada falta conectar un modelo de IA."
     return (f"He clasificado tu petición como: {task['kind']}. "
@@ -586,7 +592,11 @@ async def chat(req: ChatRequest):
                             "Si la respuesta original ya es correcta y completa, devuélvela sin cambios."
                         )},
                         {"role": "user", "content": (
-                            "PETICIÓN:\\n" + req.message + "\\n\\nCONTEXTO Y RESPUESTA PROPUESTA:\\n" +
+                            "PETICIÓN:
+" + req.message + "
+
+CONTEXTO Y RESPUESTA PROPUESTA:
+" +
                             json.dumps({"history": history[-12:], "relevant_memories": memory_context,
                                         "research_context": research_context,
                                         "task_type": task["kind"], "draft": answer}, ensure_ascii=False)[:18000]
