@@ -26,7 +26,8 @@ ALLOWED_EMAIL = os.getenv("JARVIS_GOOGLE_ALLOWED_EMAIL", "").strip().lower()
 
 SCOPES = [
     "openid", "email", "profile",
-    "https://www.googleapis.com/auth/gmail.send",\n    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/contacts.readonly",
     "https://www.googleapis.com/auth/drive.file",
