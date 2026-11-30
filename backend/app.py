@@ -247,13 +247,9 @@ async def code_agent_plan(req: CodeAgentPlanRequest):
                 break
             context_files.append({"path": path, "content": body})
         prompt = (
-            "Tarea solicitada: " + req.task + "
-
-Archivos actuales: " +
+            "Tarea solicitada: " + req.task + "\n\nArchivos actuales: " +
             json.dumps(context_files, ensure_ascii=False) +
-            "
-
-Devuelve SOLO JSON válido con forma {\"summary\":\"resumen breve\",\"changes\":[{\"path\":\"ruta/archivo.ext\",\"content\":\"contenido completo del archivo\"}]}. "
+            "\n\nDevuelve SOLO JSON válido con forma {\"summary\":\"resumen breve\",\"changes\":[{\"path\":\"ruta/archivo.ext\",\"content\":\"contenido completo del archivo\"}]}. "
             "Propón entre 1 y 8 archivos completos, cambia lo mínimo necesario, conserva el estilo existente, no añadas secretos, claves, archivos .env, ejecutables, scripts de instalación ni comandos destructivos. "
             "No afirmes que has ejecutado pruebas. Si no puedes resolverlo con seguridad, devuelve changes vacío y explica por qué en summary."
         )
