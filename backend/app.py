@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from cognition import classify_task, rank_memories, select_history
 from research import search_web
 from tools import run_tool
-from agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS, sync_project_files, _safe_file, _workspace_path
+from google_workspace import (GoogleWorkspaceError, authorization_url as google_authorization_url, finish_authorization as google_finish_authorization, status as google_status, disconnect as google_disconnect, send_email as google_send_email, list_events as google_list_events, create_event as google_create_event, search_contacts as google_search_contacts, list_drive_files as google_list_drive_files, list_tasks as google_list_tasks, create_task as google_create_task)\nfrom agent_workspace import WorkspaceError, create_workspace, list_files, read_file, write_file, workspace_diff, run_terminal_command, TERMINAL_COMMANDS, sync_project_files, _safe_file, _workspace_path
 
 DB_PATH = os.getenv("JARVIS_DB_PATH", "jarvis.sqlite3")
 MODEL_BASE_URL = os.getenv("JARVIS_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
@@ -158,7 +158,31 @@ class CodeAgentApplyRequest(BaseModel):
     approved: bool = False
 
 
-class ChatResponse(BaseModel):
+
+
+class GoogleEmailRequest(BaseModel):
+    to: str = Field(min_length=3, max_length=320)
+    subject: str = Field(min_length=1, max_length=998)
+    body: str = Field(min_length=1, max_length=50000)
+    approved: bool = False
+
+
+class GoogleEventRequest(BaseModel):
+    summary: str = Field(min_length=1, max_length=500)
+    start: dict
+    end: dict
+    description: str = Field(default="", max_length=5000)
+    approved: bool = False
+
+
+class GoogleTaskRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
+    notes: str = Field(default="", max_length=5000)
+    due: str | None = None
+    approved: bool = False
+
+
+\nclass ChatResponse(BaseModel):
     conversation_id: str
     answer: str
     model: str
@@ -612,3 +636,103 @@ async def chat(req: ChatRequest):
         model=MODEL_NAME,
         memory_used=len(relevant),
     )
+
+
+# Google Workspace: OAuth callback is protected by a one-time state value.
+@app.get("/v1/google/status", dependencies=[Depends(require_token)])
+async def google_workspace_status():
+    return await google_status()
+
+
+@app.get("/v1/google/authorize", dependencies=[Depends(require_token)])
+def google_workspace_authorize():
+    try:
+        return {"authorization_url": google_authorization_url()}
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/v1/google/callback")
+async def google_workspace_callback(code: str, state: str, error: str | None = None):
+    from fastapi.responses import HTMLResponse
+    if error:
+        return HTMLResponse("<h2>Autorización cancelada</h2><p>Puedes cerrar esta ventana.</p>", status_code=400)
+    try:
+        email = await google_finish_authorization(code, state)
+        return HTMLResponse("<h2>Google conectado correctamente</h2><p>Ya puedes cerrar esta ventana y volver a J.A.R.V.I.S.</p><p>Cuenta: " + email.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</p>")
+    except GoogleWorkspaceError as exc:
+        return HTMLResponse("<h2>No se pudo conectar Google</h2><p>" + str(exc).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</p>", status_code=400)
+
+
+@app.post("/v1/google/disconnect", dependencies=[Depends(require_token)])
+async def google_workspace_disconnect():
+    try:
+        return await google_disconnect()
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/google/gmail/send", dependencies=[Depends(require_token)])
+async def google_gmail_send(req: GoogleEmailRequest):
+    try:
+        _, result = await google_send_email(req.to, req.subject, req.body, approved=req.approved)
+        return {"sent": True, "message_id": result.get("id")}
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/v1/google/calendar/events", dependencies=[Depends(require_token)])
+async def google_calendar_events(time_min: str, time_max: str, limit: int = 30):
+    try:
+        _, result = await google_list_events(time_min, time_max, limit=limit)
+        return result
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/google/calendar/events", dependencies=[Depends(require_token)])
+async def google_calendar_create_event(req: GoogleEventRequest):
+    try:
+        event = {"summary": req.summary, "start": req.start, "end": req.end}
+        if req.description:
+            event["description"] = req.description
+        _, result = await google_create_event(event, approved=req.approved)
+        return {"created": True, "event": result}
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/v1/google/contacts/search", dependencies=[Depends(require_token)])
+async def google_contacts_search(query: str, limit: int = 20):
+    try:
+        _, result = await google_search_contacts(query, limit=limit)
+        return result
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/v1/google/drive/files", dependencies=[Depends(require_token)])
+async def google_drive_files(query: str = "", limit: int = 30):
+    try:
+        _, result = await google_list_drive_files(query, limit=limit)
+        return result
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/v1/google/tasks", dependencies=[Depends(require_token)])
+async def google_tasks_list(limit: int = 30):
+    try:
+        return await google_list_tasks(limit=limit)
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/google/tasks", dependencies=[Depends(require_token)])
+async def google_tasks_create(req: GoogleTaskRequest):
+    try:
+        _, result = await google_create_task(req.title, req.notes, req.due, approved=req.approved)
+        return {"created": True, "task": result}
+    except GoogleWorkspaceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
