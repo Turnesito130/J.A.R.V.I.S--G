@@ -6,7 +6,7 @@ Interfaz autocontenida que puede abrirse desde un archivo local. No necesita Lin
 ## Abrir
 1. Descarga el paquete ZIP.
 2. Descomprímelo desde la aplicación Archivos.
-3. Abre `JARVIS_CHROMEBOOK/index.html` con Chrome.
+3. Abre `interfaz/index.html` con Chrome.
 4. Si ChromeOS pregunta cómo abrirlo, selecciona Chrome.
 
 No se puede garantizar que el micrófono o el reconocimiento de voz funcionen desde `file://`: dependen del navegador, de las políticas del dispositivo y de los permisos disponibles. El chat escrito es la alternativa.
