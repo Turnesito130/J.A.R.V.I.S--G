@@ -484,9 +484,7 @@ def local_brain_response(message: str, memories: list[dict], task: dict) -> str:
     if any(term in value for term in ("qué recuerdas", "que recuerdas", "qué sabes de mí", "que sabes de mi")):
         if not memories:
             return "Todavía no encuentro recuerdos relacionados con esa pregunta."
-        return "Estos son los recuerdos que he recuperado:
-" + "
-".join(f"- {item['content']}" for item in memories)
+        return "Estos son los recuerdos que he recuperado:\n" + "\n".join(f"- {item['content']}" for item in memories)
     if any(term in value for term in ("qué puedes hacer", "que puedes hacer", "ayuda", "capacidades")):
         return "Ahora puedo conservar y recuperar recuerdos, clasificar tareas, buscar páginas web y ejecutar utilidades seguras como cálculos y recuentos. Para conversación generativa avanzada falta conectar un modelo de IA."
     return (f"He clasificado tu petición como: {task['kind']}. "
