@@ -135,11 +135,11 @@ Se ha añadido un conector backend para Gmail, Calendar, Contacts, Drive y Tasks
 1. Crea un proyecto en Google Cloud Console, activa Gmail API, Google Calendar API, People API, Google Drive API y Google Tasks API.
 2. Configura la pantalla de consentimiento OAuth y crea un cliente OAuth de tipo Web application.
 3. Añade exactamente `https://TU-DOMINIO/v1/google/callback` como URI de redirección autorizada.
-4. En los secretos del servidor configura `JARVIS_GOOGLE_CLIENT_ID`, `JARVIS_GOOGLE_CLIENT_SECRET`, `JARVIS_GOOGLE_REDIRECT_URI`, `JARVIS_GOOGLE_TOKEN_ENCRYPTION_KEY` y, opcionalmente, `JARVIS_GOOGLE_ALLOWED_EMAIL` para restringir la cuenta permitida.
+4. En los secretos del servidor configura `JARVIS_GOOGLE_CLIENT_ID`, `JARVIS_GOOGLE_CLIENT_SECRET`, `JARVIS_GOOGLE_REDIRECT_URI`, `JARVIS_GOOGLE_TOKEN_ENCRYPTION_KEY` y `JARVIS_GOOGLE_ALLOWED_EMAIL` con la dirección exacta de la cuenta personal autorizada. Este último valor es obligatorio para evitar conectar por error otra cuenta.
 5. Genera la clave de cifrado en el servidor con `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Guarda el resultado solo como secreto del servidor. Si se pierde o cambia, los tokens guardados no se podrán descifrar.
 6. Instala dependencias y reinicia el backend.
 
-La aplicación solicita permisos para enviar correo con Gmail, gestionar eventos de Calendar, leer contactos, acceder a archivos creados/abiertos por la aplicación mediante Drive `drive.file` y gestionar Tasks. Google puede exigir verificación OAuth antes de permitir el uso con cuentas externas; los permisos sensibles pueden mostrar una pantalla de advertencia. La autorización se concede y revoca desde Google.
+La aplicación solicita permisos para leer y enviar correo con Gmail, gestionar eventos de Calendar, leer contactos, acceder a archivos creados/abiertos por la aplicación mediante Drive `drive.file` y gestionar Tasks. Google puede exigir verificación OAuth antes de permitir el uso con cuentas externas; los permisos sensibles pueden mostrar una pantalla de advertencia. La autorización se concede y revoca desde Google.
 
 ### Rutas disponibles
 
