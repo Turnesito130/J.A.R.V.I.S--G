@@ -124,3 +124,37 @@ python evaluation.py
 El informe incluye media general, seis dimensiones, criterios cumplidos y fallos críticos. El umbral provisional exige media de 7/10, ninguna dimensión por debajo de 6,5, al menos el 85 % de criterios superados y cero fallos críticos. El proceso termina con código 0 si supera el umbral y 2 si no lo supera.
 
 **Importante:** el evaluador usa el mismo modelo Gemini para puntuar sus respuestas. Por eso el resultado es orientativo, no una certificación independiente ni una garantía de que J.A.R.V.I.S sea 7/10. Para confirmar un 7 de verdad hay que ejecutar el benchmark con una clave real, revisar las respuestas y repetirlo con casos nuevos o un evaluador independiente. No introduzcas la clave en el chat ni la guardes en Git.
+
+
+## Google Workspace personal (OAuth desde Chromebook o móvil)
+
+Se ha añadido un conector backend para Gmail, Calendar, Contacts, Drive y Tasks. La cuenta se autoriza en la página oficial de Google; no hace falta iniciar sesión en Google en el Chromebook. El servidor guarda el refresh token cifrado con Fernet. No se debe guardar ningún secreto en GitHub ni en el navegador.
+
+### Configuración del servidor
+
+1. Crea un proyecto en Google Cloud Console, activa Gmail API, Google Calendar API, People API, Google Drive API y Google Tasks API.
+2. Configura la pantalla de consentimiento OAuth y crea un cliente OAuth de tipo Web application.
+3. Añade exactamente `https://TU-DOMINIO/v1/google/callback` como URI de redirección autorizada.
+4. En los secretos del servidor configura `JARVIS_GOOGLE_CLIENT_ID`, `JARVIS_GOOGLE_CLIENT_SECRET`, `JARVIS_GOOGLE_REDIRECT_URI`, `JARVIS_GOOGLE_TOKEN_ENCRYPTION_KEY` y, opcionalmente, `JARVIS_GOOGLE_ALLOWED_EMAIL` para restringir la cuenta permitida.
+5. Genera la clave de cifrado en el servidor con `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Guarda el resultado solo como secreto del servidor. Si se pierde o cambia, los tokens guardados no se podrán descifrar.
+6. Instala dependencias y reinicia el backend.
+
+La aplicación solicita permisos para enviar correo con Gmail, gestionar eventos de Calendar, leer contactos, acceder a archivos creados/abiertos por la aplicación mediante Drive `drive.file` y gestionar Tasks. Google puede exigir verificación OAuth antes de permitir el uso con cuentas externas; los permisos sensibles pueden mostrar una pantalla de advertencia. La autorización se concede y revoca desde Google.
+
+### Rutas disponibles
+
+Todas requieren el token privado de J.A.R.V.I.S salvo el callback OAuth, que usa un parámetro `state` aleatorio de un solo uso y caduca en 10 minutos:
+
+- `GET /v1/google/status`
+- `GET /v1/google/authorize` — devuelve la URL oficial de consentimiento.
+- `GET /v1/google/callback` — retorno OAuth.
+- `POST /v1/google/disconnect`
+- `POST /v1/google/gmail/send` — requiere `approved: true`.
+- `GET /v1/google/calendar/events?time_min=...&time_max=...`
+- `POST /v1/google/calendar/events` — requiere `approved: true`.
+- `GET /v1/google/contacts/search?query=...`
+- `GET /v1/google/drive/files?query=...`
+- `GET /v1/google/tasks`
+- `POST /v1/google/tasks` — requiere `approved: true`.
+
+El envío de correo, la creación de eventos y la creación de tareas fallan cerrados si no reciben aprobación explícita. Esta primera entrega aporta las rutas de backend; aún falta conectarlas a los controles de la interfaz y al intérprete de comandos por voz/chat. Drive usa el alcance limitado `drive.file`, por lo que no equivale a acceso de lectura a todo el Drive. No se afirma que la cuenta esté conectada hasta completar OAuth en el servidor desplegado.
