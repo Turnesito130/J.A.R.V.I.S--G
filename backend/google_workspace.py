@@ -231,10 +231,9 @@ async def create_event(event: dict, *, approved: bool, email=None):
 
 
 async def search_contacts(query: str, *, email=None, limit=20):
-    return await google_api("GET", "https://people.googleapis.com/v1/people/me/connections",
-                            email=email, params={"personFields": "names,emailAddresses",
+    return await google_api("GET", "https://people.googleapis.com/v1/people:searchContacts",
+                            email=email, params={"readMask": "names,emailAddresses",
                                                  "pageSize": max(1, min(limit, 100)),
-                                                 "sortOrder": "LAST_MODIFIED_DESCENDING",
                                                  "query": query})
 
 
