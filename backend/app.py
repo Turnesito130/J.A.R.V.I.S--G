@@ -188,7 +188,7 @@ class GoogleTaskRequest(BaseModel):
     approved: bool = False
 
 
-\nclass ChatResponse(BaseModel):
+class ChatResponse(BaseModel):
     conversation_id: str
     answer: str
     model: str
