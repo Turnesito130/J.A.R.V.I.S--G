@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>J.A.R.V.I.S. — Asistente personal</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2b;--panel2:#102238;--line:#1e3851;--cyan:#5be7f2;--blue:#6ba8ff;--text:#eaf5ff;--muted:#9bb0c5;--red:#ff7785;--green:#73e0b0}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#12324c 0,transparent 58%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:auto;padding:24px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:10px 0 20px}.brand{display:flex;align-items:center;gap:14px}.orb{width:46px;height:46px;border:1px solid var(--cyan);border-radius:50%;box-shadow:0 0 25px #5be7f255,inset 0 0 15px #5be7f233;display:grid;place-items:center;color:var(--cyan);font-weight:800}.brand h1{font-size:20px;letter-spacing:.18em;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px;letter-spacing:.12em}.status{color:var(--green);font-size:13px}.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.8fr);gap:18px;margin-top:20px}.card{background:linear-gradient(145deg,#102238ef,#0b1928f2);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 35px #0002}.card h2{font-size:15px;letter-spacing:.08em;margin:0 0 14px}.chat{min-height:360px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px 15px}.bubble{max-width:88%;padding:11px 14px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.jarvis{background:#102b40;border:1px solid #1c4960;align-self:flex-start}.bubble.user{background:#15375a;border:1px solid #2b5b88;align-self:flex-end}.bubble.error{border-color:#7a3543;color:#ffdce0}.composer{display:flex;gap:9px;border-top:1px solid var(--line);padding-top:14px}.composer textarea{resize:vertical;min-height:48px;max-height:140px;flex:1}.field,textarea,select{width:100%;padding:11px 12px;color:var(--text);background:#081522;border:1px solid #254158;border-radius:10px;outline:none}.field:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #5be7f222}.btn{border:1px solid #2b5970;background:#123047;color:var(--text);border-radius:10px;padding:10px 13px}.btn:hover{border-color:var(--cyan);background:#16405a}.btn.primary{background:#087d91;border-color:#1bb7c8;color:white;font-weight:650}.btn.ghost{background:transparent}.btn.danger{border-color:#663540;color:#ffc1c8}.row{display:flex;gap:9px;align-items:center}.stack{display:grid;gap:10px}.muted{color:var(--muted);font-size:13px}.small{font-size:12px}.section{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.events{display:grid;gap:8px}.event{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0a1725}.event strong{display:block}.event time{color:var(--cyan);font-size:12px}.event .btn{float:right;padding:4px 8px;font-size:12px}.keyrow{display:flex;gap:8px}.keyrow input{min-width:0}.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--muted);font-size:11px}.notice{padding:10px 12px;border-left:2px solid var(--blue);background:#0b1c2b;color:var(--muted);font-size:12px;border-radius:0 8px 8px 0}.actions{display:flex;flex-wrap:wrap;gap:8px}.empty{color:var(--muted);font-size:13px;padding:8px 0}.footer{text-align:center;color:#71869b;font-size:12px;padding:22px}.pending{color:#ffd27a}.hide{display:none!important}
+    @media(max-width:800px){.shell{padding:14px}.grid{grid-template-columns:1fr}.chat{max-height:45vh}.top{align-items:flex-start}.status{max-width:120px;text-align:right}.bubble{max-width:96%}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand"><div class="orb" aria-hidden="true">J</div><div><h1>J.A.R.V.I.S.</h1><p>ASISTENTE PERSONAL · VERSIÓN INICIAL</p></div></div>
+      <div class="status" id="status">● LISTO</div>
+    </header>
+    <div class="grid">
+      <section class="card" aria-label="Conversación">
+        <h2>◈ CONVERSACIÓN <span class="pill">Gemini</span></h2>
+        <div class="chat" id="chat" aria-live="polite"><div class="bubble jarvis">Hola. Soy J.A.R.V.I.S. Puedo conversar con Gemini, ayudarte a redactar correos y guardar recordatorios en este dispositivo. Para empezar, configura tu clave de Gemini.</div></div>
+        <form class="composer" id="chat-form"><button class="btn ghost" type="button" id="mic" title="Dictar mensaje" aria-label="Dictar mensaje">🎙️</button><textarea id="message" placeholder="Escribe o dicta tu mensaje…" aria-label="Mensaje" required></textarea><button class="btn primary" type="submit" id="send">Enviar</button></form>
+        <div class="muted small" style="margin-top:8px">La voz depende del soporte de Chrome y del permiso del micrófono. No escucha continuamente: pulsa 🎙️ para dictar.</div>
+      </section>
+      <aside class="card">
+        <h2>⚙ CONFIGURACIÓN</h2>
+        <div class="stack"><label class="muted" for="api-key">Clave API de Gemini <span class="pill">sin coste inicial, con límites gratuitos de Google</span></label><div class="keyrow"><input class="field" id="api-key" type="password" autocomplete="off" placeholder="Pega aquí tu clave API"><button class="btn" id="save-key" type="button">Usar</button></div><div class="muted small">La clave se mantiene solo en esta pestaña; no la compartas ni la pegues en repositorios. Consigue una clave en Google AI Studio. Se necesita internet.</div><label class="row muted small"><input id="speak" type="checkbox" checked> Leer en voz alta las respuestas</label></div>
+        <div class="section"><h2>✉ REDACTAR CORREO</h2><p class="muted small">J.A.R.V.I.S. prepara el texto, pero no envía nada automáticamente. Se abrirá tu aplicación de correo para que lo revises y lo envíes.</p><div class="stack"><input class="field" id="mail-to" type="email" placeholder="Destinatario (opcional)"><input class="field" id="mail-subject" placeholder="Asunto"><textarea id="mail-body" rows="3" placeholder="Mensaje"></textarea><button class="btn" id="compose-mail" type="button">Abrir correo para revisar</button></div></div>
+        <div class="section"><h2>◷ RECORDATORIOS</h2><p class="muted small">Se guardan en este navegador. Exporta un archivo .ics para importarlos en Google Calendar.</p><form class="stack" id="event-form"><input class="field" id="event-title" placeholder="Ej.: Examen de Historia" required><div class="row"><input class="field" id="event-date" type="date" required><input class="field" id="event-time" type="time" required></div><button class="btn" type="submit">Añadir recordatorio</button></form><div class="events" id="events" style="margin-top:12px"></div><button class="btn ghost" id="export-ics" type="button" style="margin-top:10px">Exportar calendario .ics</button></div>
+        <div class="section"><h2>ACCESO RÁPIDO</h2><div class="actions"><a class="btn" href="https://mail.google.com/" target="_blank" rel="noopener">Abrir Gmail</a><a class="btn" href="https://calendar.google.com/" target="_blank" rel="noopener">Abrir Calendar</a></div><p class="notice" style="margin-top:12px">Esta primera versión no lee tu bandeja de Gmail ni sincroniza Calendar directamente. El correo se revisa antes de enviar y los eventos se pueden importar mediante .ics. La integración directa requiere configuración OAuth de Google.</p></div>
+      </aside>
+    </div>
+    <footer class="footer">Prototipo web gratuito · sin backend · los recordatorios permanecen en este navegador</footer>
+  </main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const chat = $('chat'), status = $('status');
+  let apiKey = '';
+  const setStatus = text => status.textContent = '● ' + text;
+  const addBubble = (text, who='jarvis', extra='') => { const el=document.createElement('div'); el.className=`bubble ${who} ${extra}`.trim(); el.textContent=text; chat.append(el); chat.scrollTop=chat.scrollHeight; return el; };
+  $('save-key').addEventListener('click',()=>{apiKey=$('api-key').value.trim();setStatus(apiKey?'CLAVE LISTA':'FALTA CLAVE');$('api-key').value='';$('api-key').placeholder=apiKey?'Clave cargada en esta pestaña':'Pega aquí tu clave API';});
+  $('chat-form').addEventListener('submit',async e=>{
+    e.preventDefault(); const text=$('message').value.trim(); if(!text)return;
+    addBubble(text,'user'); $('message').value=''; if(!apiKey){addBubble('Configura primero tu clave API de Gemini.','jarvis','error');return;}
+    $('send').disabled=true;setStatus('PENSANDO…'); const pending=addBubble('Un momento…','jarvis','pending');
+    try {
+      const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:'Eres J.A.R.V.I.S., un asistente personal amable y conciso. Responde en español. Puedes ayudar a redactar correos y a organizar tareas. No afirmes que has enviado correos, leído Gmail ni añadido eventos a Google Calendar: esta aplicación no tiene esos permisos. Cuando el usuario pida un recordatorio, indícale que use el formulario de recordatorios. No inventes datos.'}]},contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:0.7,maxOutputTokens:900}})});
+      const data=await response.json(); if(!response.ok)throw new Error(data?.error?.message||`Error HTTP ${response.status}`);
+      const answer=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'No recibí una respuesta de Gemini.'; pending.remove();addBubble(answer);
+      if($('speak').checked&&'speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(answer));}
+    } catch(err){pending.remove();addBubble('No pude conectar con Gemini: '+err.message,'jarvis','error');} finally {$('send').disabled=false;setStatus('LISTO');}
+  });
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  $('mic').addEventListener('click',()=>{if(!SpeechRecognition){addBubble('El reconocimiento de voz no está disponible en este Chrome. Puedes escribir el mensaje.','jarvis','error');return;}const r=new SpeechRecognition();r.lang='es-ES';r.interimResults=false;r.maxAlternatives=1;r.onstart=()=>setStatus('ESCUCHANDO…');r.onresult=e=>{$('message').value=e.results[0][0].transcript;$('message').focus();};r.onerror=e=>addBubble('No se pudo usar el micrófono: '+e.error,'jarvis','error');r.onend=()=>setStatus('LISTO');r.start();});
+  $('compose-mail').addEventListener('click',()=>{const subject=$('mail-subject').value.trim(),body=$('mail-body').value.trim();if(!subject&&!body){addBubble('Escribe al menos un asunto o un mensaje para preparar el correo.','jarvis','error');return;}const url='mailto:'+encodeURIComponent($('mail-to').value.trim())+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);window.location.href=url;});
+  const loadEvents=()=>{try{return JSON.parse(localStorage.getItem('jarvis.events')||'[]')}catch{return[]}};
+  const saveEvents=items=>localStorage.setItem('jarvis.events',JSON.stringify(items));
+  const renderEvents=()=>{const list=$('events'),items=loadEvents().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));list.replaceChildren();if(!items.length){list.innerHTML='<div class="empty">Aún no hay recordatorios.</div>';return;}items.forEach(item=>{const el=document.createElement('div');el.className='event';const title=document.createElement('strong');title.textContent=item.title;const time=document.createElement('time');time.textContent=new Date(item.date+'T'+item.time).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'});const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Borrar';del.onclick=()=>{saveEvents(loadEvents().filter(x=>x.id!==item.id));renderEvents()};el.append(del,title,time);list.append(el);});};
+  $('event-form').addEventListener('submit',e=>{e.preventDefault();const title=$('event-title').value.trim(),date=$('event-date').value,time=$('event-time').value;if(!title||!date||!time)return;const items=loadEvents();items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title,date,time});saveEvents(items);e.target.reset();renderEvents();addBubble(`He guardado «${title}» para el ${new Date(date+'T'+time).toLocaleString('es-ES',{dateStyle:'long',timeStyle:'short'})} en este navegador. No se ha sincronizado con Google Calendar.`);});
+  const escapeICS=s=>String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  $('export-ics').addEventListener('click',()=>{const items=loadEvents();if(!items.length){addBubble('No hay recordatorios que exportar.','jarvis','error');return;}const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JARVIS//ES','CALSCALE:GREGORIAN'];items.forEach(x=>{const start=x.date.replaceAll('-','')+'T'+x.time.replace(':','')+'00';const end=new Date(new Date(x.date+'T'+x.time).getTime()+3600000);const endStr=end.getFullYear()+String(end.getMonth()+1).padStart(2,'0')+String(end.getDate()).padStart(2,'0')+'T'+String(end.getHours()).padStart(2,'0')+String(end.getMinutes()).padStart(2,'0')+'00';lines.push('BEGIN:VEVENT','UID:'+x.id+'@jarvis-local','DTSTAMP:'+stamp,'DTSTART:'+start,'DTEND:'+endStr,'SUMMARY:'+escapeICS(x.title),'END:VEVENT');});lines.push('END:VCALENDAR');const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jarvis-recordatorios.ics';a.click();URL.revokeObjectURL(a.href);});
+  renderEvents();
+})();
+</script>
+</body>
+</html>
